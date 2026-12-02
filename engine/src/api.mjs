@@ -6,7 +6,8 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { config, CHAIN_ID, POOL_MANAGER, USDG } from "./config.mjs";
 import { status } from "./calendar.mjs";
-import { board, stockDetail, results, settledCycles, cycleView, replayCycle, runJobs, stats, replay, sparks, flow, series, RANGES, OPEN_FALLBACK_DELAY, cyclesAround } from "./cycles.mjs";
+import { board, stockDetail, results, settledCycles, chainBenchmark, cycleView, replayCycle, runJobs, stats, replay, sparks, flow, series, RANGES, OPEN_FALLBACK_DELAY, cyclesAround } from "./cycles.mjs";
+import { calendarFeed } from "./ics.mjs";
 import { messageFor, submitPrediction, walletPredictions, leaderboard } from "./game.mjs";
 import { resultCard } from "./card.mjs";
 import { catalysts } from "./catalysts.mjs";
@@ -149,7 +150,7 @@ export function makeApi(ctx) {
     ["GET", /^\/api\/leaderboard$/, ({ url }) => {
       const c = url.searchParams.get("cycle");
       if (c && !/^\d{4}-\d{2}-\d{2}$/.test(c)) throw err("bad cycle");
-      return { cycle: c, leaders: leaderboard(ctx, c) };
+      return { cycle: c, leaders: leaderboard(ctx, c), benchmark: chainBenchmark(ctx, c) };
     }],
     ["GET", /^\/api\/predict\/message$/, ({ url }) => messageFor(ctx, Object.fromEntries(url.searchParams))],
     ["POST", /^\/api\/predict$/, ({ body }) => submitPrediction(ctx, body)],
@@ -160,6 +161,14 @@ export function makeApi(ctx) {
       const svg = resultCard(r);
       res.writeHead(200, { ...SECURITY, "content-type": "image/svg+xml; charset=utf-8", "cache-control": "public, max-age=300" });
       res.end(svg);
+      return SENT;
+    }],
+    ["GET", /^\/api\/calendar\.ics$/, ({ url, res }) => {
+      const once = url.searchParams.has("once");
+      const body = calendarFeed({ site: config.siteUrl, once });
+      res.writeHead(200, { ...SECURITY, "content-type": "text/calendar; charset=utf-8", "cache-control": "public, max-age=3600",
+        "content-disposition": `${once ? "attachment" : "inline"}; filename="gapday.ics"` });
+      res.end(body);
       return SENT;
     }],
     ["POST", /^\/api\/admin\/jobs$/, async ({ req }) => { admin(req); return { done: await runJobs(ctx) }; }],

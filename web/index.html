@@ -49,7 +49,31 @@
     </nav>
     <button class="kbtn" id="open-k" aria-label="Search stocks and actions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
     <a class="pill pill-light" href="#call">Call Monday <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>
+    <button class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mnav"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
   </header>
+
+  <div class="mnav" id="mnav" hidden>
+    <div class="mnav-bg" data-mclose></div>
+    <nav class="mnav-sheet" aria-label="Sections">
+      <div class="mnav-head"><b>GAP<span class="red">DAY</span></b><button class="mnav-x" data-mclose aria-label="Close menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+      <a class="mnav-cta" href="#call" data-mclose>Call Monday <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      <div class="mnav-links">
+        <a href="#heat" data-mclose>Heatmap</a><a href="#chart" data-mclose>Chart</a><a href="#flow" data-mclose>Order flow</a>
+        <a href="#signals" data-mclose>Signals</a><a href="#rewind" data-mclose>Rewind</a><a href="#board" data-mclose>Gap board</a>
+        <a href="#verdict" data-mclose>Verdict</a><a href="#leaders" data-mclose>Leaderboard</a><a href="#faq" data-mclose>FAQ</a><a href="#verify" data-mclose>Verify</a>
+      </div>
+      <button class="mnav-remind" data-remind>Remind me when the game opens</button>
+    </nav>
+  </div>
+
+  <div class="remind-pop" id="remind-pop" role="dialog" aria-label="Get a reminder" hidden>
+    <p class="remind-t">Get a reminder</p>
+    <p class="dim remind-sub" id="remind-sub">Your calendar shows it in your own time zone.</p>
+    <a class="remind-opt" id="rm-sub" href="#"><b>Subscribe in your calendar</b><span>Apple, Outlook and others. Updates itself every weekend.</span></a>
+    <a class="remind-opt" id="rm-google" href="#" target="_blank" rel="noopener"><b>Add to Google Calendar</b><span>Every weekend, in your Google Calendar.</span></a>
+    <a class="remind-opt" id="rm-once" href="/api/calendar.ics?once=1" download="gapday.ics"><b>Just this weekend (.ics)</b><span>One file: game opens, verdict lands.</span></a>
+    <button class="remind-x" id="rm-close" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  </div>
 
   <main id="top">
     <!-- HERO -->
@@ -73,10 +97,13 @@
           <a class="btn-big" href="#call">Call Monday <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
           <a class="btn-ghost" href="#rewind"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Rewind last weekend</a>
         </div>
-        <div class="phase rise" id="phase">
-          <span class="dot" aria-hidden="true"></span>
-          <span id="phase-label">Connecting…</span>
-          <span class="mono" id="countdown">--:--:--</span>
+        <div class="phase-row rise">
+          <div class="phase" id="phase">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="phase-label">Connecting…</span>
+            <span class="mono" id="countdown">--:--:--</span>
+          </div>
+          <button class="remind-btn" data-remind><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Remind me</button>
         </div>
       </div>
 
@@ -318,8 +345,12 @@
         <div class="cr-head"><p class="stat-label">Track record · how often the chain called the open</p><div class="track-tabs" id="track-tabs"></div></div>
         <div class="track-chart" id="track-chart"><p class="dim">Loading…</p></div>
       </div>
-      <a class="pill pill-ghost" id="card-link" href="/api/card/latest.svg" target="_blank" rel="noopener">
-        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Result card for X</a>
+      <div class="verdict-actions">
+        <a class="pill pill-light" id="verdict-share" href="#" target="_blank" rel="noopener">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16"/><path d="M20 4 4 20"/></svg>Share on X</a>
+        <a class="pill pill-ghost" id="card-link" href="/api/card/latest.svg" target="_blank" rel="noopener">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Result card image</a>
+      </div>
     </section>
 
     <!-- CALL MONDAY (light) -->
@@ -356,6 +387,9 @@
           <button class="btn" id="connect"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Connect wallet</span></button>
           <button class="btn btn-red" id="submit" disabled><span>Sign &amp; lock call</span></button>
           <p class="call-msg" id="call-msg" role="status"></p>
+          <div class="wallet-help" id="wallet-help" hidden></div>
+          <div class="call-share" id="call-share" hidden></div>
+          <button class="remind-btn light" id="call-remind" data-remind hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Remind me when it opens</button>
           <div class="my-calls" id="my-calls"></div>
         </div>
       </div>
@@ -365,7 +399,7 @@
     <section class="dark-sec" id="leaders">
       <div class="sec-head">
         <h2 class="reveal"><span class="dot big" aria-hidden="true"></span>Leaderboard</h2>
-        <p class="dim">All-time points from settled weekends.</p>
+        <p class="dim" id="leaders-note">All-time points from settled weekends.</p>
       </div>
       <div class="table-wrap">
         <table class="board">
@@ -374,6 +408,40 @@
         </table>
       </div>
     </section>
+
+    <!-- FAQ (light) -->
+    <section class="paper" id="faq">
+      <div class="paper-inner faq-inner">
+        <div class="faq-head">
+          <p class="eyebrow dark">New here?</p>
+          <h2 class="statement sm reveal">Questions, <span class="fade">answered straight.</span></h2>
+          <button class="remind-btn light" data-remind><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Remind me when the game opens</button>
+        </div>
+        <div class="faq-list">
+          <details open><summary>What is GAPDAY?</summary>
+            <p>A live scoreboard for the hours Wall Street is closed. Tokenized stocks on Robinhood Chain keep trading on-chain through nights, weekends and holidays. GAPDAY tracks where they go, freezes the chain’s own call the night before the market opens, and checks it against the real opening price.</p></details>
+          <details><summary>What are stock tokens?</summary>
+            <p>Tokens on Robinhood Chain that track real shares such as NVDA, TSLA or SPY. They trade on Uniswap v4 around the clock, so their price keeps moving while the exchange is shut. GAPDAY only reads that public trading data. It does not issue, sell or hold any token.</p></details>
+          <details><summary>Is there a token to buy? Do I need money?</summary>
+            <p>No and no. There is no GAPDAY token, no deposit and no fee. The game uses points only: nothing to buy, nothing to win. Signing your call is a free message, not a transaction, so it costs no gas.</p></details>
+          <details><summary>Why do I need a wallet to play?</summary>
+            <p>The signature proves the call is yours and that it was made before the lock, so nobody can fake or edit it later. GAPDAY never asks for a transaction, an approval or your seed phrase. If anything ever asks for your seed phrase, it is not us.</p></details>
+          <details><summary>I’m on my phone. How do I play?</summary>
+            <p>Phone browsers have no wallet built in. Tap <b>Connect wallet</b> and pick your wallet app: the page opens inside that app’s browser, where connecting and signing work. MetaMask, Coinbase Wallet and Trust Wallet are supported.</p></details>
+          <details><summary>When does the game open and close?</summary>
+            <p id="faq-times">Calls open when Wall Street closes (Friday 4:00 PM ET, 21:00 UTC in winter) and lock the evening before the next open (Sunday 8:00 PM ET). The verdict lands one minute after the open (Monday 9:30 AM ET). Holidays and half days shift these times; the countdown at the top is always current.</p></details>
+          <details><summary>How is a call scored?</summary>
+            <p>50 points for the right direction, plus up to 100 for closeness: you lose 1 point for every 0.05 percentage points you miss by, so a miss of 5 points or more earns nothing for closeness. The chain’s own call is scored with exactly the same rules, so you can see whether you beat it.</p></details>
+          <details><summary>Who can use it?</summary>
+            <p>Anyone can read the data and play the points game. Stock tokens themselves are not available to US persons, and GAPDAY does not offer or broker them.</p></details>
+          <details><summary>Is this investment advice?</summary>
+            <p>No. GAPDAY shows public on-chain data and runs a free points game. Weekend trading can be thin, which is why every number carries its confidence level. Do your own research before trading anything.</p></details>
+          <details><summary>How do I know the numbers are real?</summary>
+            <p>Every price comes from public on-chain swaps and public quotes. The <a href="#verify">Verify</a> section links the latest indexed block and swap to the block explorer, and the <a href="https://github.com/gapdayxyz/gapday" target="_blank" rel="noopener">source code</a> is public.</p></details>
+        </div>
+      </div>
+    </section>
+
     <!-- VERIFY -->
     <section class="dark-sec" id="verify">
       <div class="sec-head">
@@ -414,7 +482,7 @@
     <div>
       <b>GAP<span class="red">DAY</span></b>
       <p class="dim">Data: official stock-token quotes and Uniswap v4 swaps on Robinhood Chain (chain 4663). Gaps compare token prices, so dividend multipliers cancel out.</p>
-      <p class="foot-links"><a href="https://github.com/gapdayxyz/gapday" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>Source code on GitHub</a><a href="https://www.npmjs.com/package/gapday" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>npx gapday</a><a href="/api/proof" target="_blank" rel="noopener">Raw proof (JSON)</a></p>
+      <p class="foot-links"><a href="https://github.com/gapdayxyz/gapday" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>Source code on GitHub</a><a href="https://www.npmjs.com/package/gapday" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>npx gapday</a><a href="/api/proof" target="_blank" rel="noopener">Raw proof (JSON)</a><a href="#faq">FAQ</a></p>
     </div>
     <p class="dim small-t">Charts: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>, Copyright (c) 2025 TradingView, Inc. Not investment advice. The game uses points only: nothing to buy, nothing to win. Stock tokens are not available to US persons. Independent project, not affiliated with Robinhood. Hand photo by Anastasiya Badun on Unsplash.</p>
   </footer>

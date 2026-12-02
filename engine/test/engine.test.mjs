@@ -6,7 +6,8 @@ import { etToMs, status, cycleById, cyclesAround, closeMs } from "../src/calenda
 import { swapPrice, robustVwap, chainPriceAt, confidenceOf } from "../src/pricing.mjs";
 import { scorePrediction, predictionMessage, submitPrediction, leaderboard } from "../src/game.mjs";
 import { openDb } from "../src/db.mjs";
-import { settle, results, board, candles, wallStreetOpen } from "../src/cycles.mjs";
+import { settle, results, board, candles, wallStreetOpen, chainBenchmark } from "../src/cycles.mjs";
+import { calendarFeed } from "../src/ics.mjs";
 import { storeSwaps } from "../src/indexer.mjs";
 import { parseAssets, parseQuotes, tokenMid } from "../src/robinhood.mjs";
 import { resultCard } from "../src/card.mjs";
@@ -295,6 +296,29 @@ test("chart: candles ignore junk prints and mark the hours Wall Street is open",
   assert.equal(wallStreetOpen(etToMs("2026-12-02", 17, 0)), false);
   assert.equal(wallStreetOpen(etToMs("2026-12-05", 12, 0)), false); // Saturday
   assert.equal(wallStreetOpen(etToMs("2026-11-27", 14, 0)), false); // half day closes at 1 PM
+});
+
+test("leaderboard: the chain is scored as a benchmark player with the same rules, thin calls left out", () => {
+  const db = openDb(":memory:");
+  const ins = db.prepare("INSERT INTO results (cycle, symbol, chain_gap, actual_gap, confidence) VALUES (?, ?, ?, ?, ?)");
+  ins.run("2026-11-30", "A", 0.01, 0.01, "high");     // exact: 50 + 100
+  ins.run("2026-11-30", "B", 0.01, -0.01, "medium");  // wrong way, 2 pp off: 0 + 60
+  ins.run("2026-11-30", "C", 0.03, 0.03, "low");      // thin data: not counted
+  ins.run("2026-11-23", "A", null, 0.02, "high");     // no chain call: not counted
+  const b = chainBenchmark({ db });
+  assert.deepEqual([b.predictions, b.points, b.hits, b.hitRatePct, b.avgPoints, b.cycles], [2, 210, 1, 50, 105, 1]);
+  assert.equal(chainBenchmark({ db }, "2026-11-23").predictions, 0);
+});
+
+test("calendar: feed has calls-open and verdict events with reminders, valid line lengths", () => {
+  const now = Date.parse("2026-12-02T15:00:00Z");
+  const all = calendarFeed({ site: "https://gapday.xyz", now }), once = calendarFeed({ once: true, now });
+  assert.match(all, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(all, /DTSTART:20261204T210000Z\r\nDTEND:20261207T010000Z/); // Fri 4 PM ET → Sun 8 PM ET
+  assert.match(all, /TRIGGER;RELATED=END:-PT1H/);
+  assert.equal((once.match(/BEGIN:VEVENT/g) || []).length, 2);
+  assert.ok((all.match(/BEGIN:VEVENT/g) || []).length >= 16);
+  assert.ok(all.split("\r\n").every((l) => Buffer.byteLength(l) <= 75));
 });
 
 test("signals: a long-lasting dislocation is reported once per gap, not every hour", () => {

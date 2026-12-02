@@ -10,7 +10,7 @@ The engine behind [gapday.xyz](https://gapday.xyz). It measures how tokenized st
 npm install
 cp .env.example .env   # optional: ADMIN_TOKEN, SITE_URL, ...
 npm start              # site + API on http://127.0.0.1:8787
-npm test               # 21 tests
+npm test               # 23 tests
 ```
 
 Needs Node 22.13 or newer (it uses the SQLite module built into Node, so there is no separate database).
@@ -69,7 +69,8 @@ All responses are JSON. Percentages are already in percent (`1.8` means 1.8%). T
 | GET | `/api/catalysts` | Upcoming catalysts with a `gapRisk` flag |
 | GET | `/api/crypto` | ETH price and stock/ETH correlation |
 | GET | `/api/proof` | Latest indexed block, last swap tx, contracts read, coverage and data sources |
-| GET | `/api/leaderboard?cycle=` | Wallet, points, hits, hit rate |
+| GET | `/api/leaderboard?cycle=` | Wallet, points, hits, hit rate, plus `benchmark`: the chain scored as a player with the same rules |
+| GET | `/api/calendar.ics` | Calendar feed (subscribe with `webcal://`): when calls open and when the verdict lands, ~10 weeks ahead. `?once=1` downloads just the coming gap |
 | GET | `/api/predict/message?wallet=&symbol=&gapBps=` | Message to sign, plus `issued` |
 | POST | `/api/predict` | `{wallet, symbol, gapBps, issued, signature}` |
 | GET | `/api/predictions/:wallet` | One wallet's predictions |

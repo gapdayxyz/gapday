@@ -21,7 +21,8 @@ const compactUsd = (x) => (x == null ? "—" : `$${Intl.NumberFormat("en-US", { 
 const pctTxt = (x, d = 2) => { if (x == null || !Number.isFinite(x)) return "—"; const r = Number(x.toFixed(d)); return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(d)}%`; };
 const cls = (x) => (x == null || Math.abs(x) < 0.005 ? "" : x > 0 ? "up" : "down"); // 0.00% stays neutral
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
-const LOCAL = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+// second clock for an international audience: UTC (24 h), never the visitor's local zone
+const UTC = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const ago = (ms) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)}m ago` : `${Math.floor(s / 3600)}h ago`; };
 const badge = (sym) => `<span class="mono-badge" aria-hidden="true">${esc(sym.slice(0, 4))}</span>`;
 const ICON_GO = `<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`;
@@ -128,7 +129,7 @@ function tickCountdown() {
 }
 
 /* ---------- timeline ---------- */
-const fmtBoth = (ms) => (ms ? `${ET.format(ms)} ET (${LOCAL.format(ms)} your time)` : "—");
+const fmtBoth = (ms) => (ms ? `${ET.format(ms)} ET (${UTC.format(ms)} UTC)` : "—");
 const STEPS = [
   { t: "Friday close", body: (c) => `At ${fmtBoth(c?.closeAt)} the engine snapshots the official price of every stock token. That is the line every weekend move is measured from.${c?.halfDayClose ? " This one is a 1 PM half day." : ""}` },
   { t: "Weekend tape", body: () => `The exchange is closed, but tokens keep changing hands on Uniswap v4. Every swap is priced in USD, junk pools are filtered out, and the board shows each stock’s gap against ${closeLabel()} close, live.` },
@@ -145,6 +146,7 @@ function renderTimeline() {
   $('[data-time="open"]').textContent = `${ET.format(c.openAt)} ET`;
   const f = st.phase === "trading" ? 0 : Math.min(1, (Date.now() - c.closeAt) / (c.openAt - c.closeAt));
   $("#track-fill").style.width = `${Math.round(f * 100)}%`;
+  $("#faq-times").textContent = `Calls open when Wall Street closes: ${st.phase === "trading" ? "next on" : "this round opened"} ${fmtBoth(c.closeAt)}. They lock at ${fmtBoth(c.lockAt)}, and the verdict lands a minute after the open at ${fmtBoth(c.openAt)}. Holidays and half days shift these times; the countdown at the top is always current.`;
   showStep(selectedStep ?? Math.max(0, nowIdx));
 }
 function showStep(i) {
@@ -172,11 +174,13 @@ async function loadTape() {
     list.prepend(li);
     tapeLast = Math.max(tapeLast, t.block);
     if (!first) { heatFlash(t); dispatchEvent(new CustomEvent("gap:trade", { detail: t })); }
-    if (!first && t.usd >= 2500 && Date.now() - (loadTape.lastToast || 0) > 8000 && (loadTape.lastToast = Date.now())) toast(`${ICON_WAVE}<span><b>${esc(t.symbol)}</b> ${t.side === "buy" ? "bought" : "sold"} ${usd(t.usd, 0)} on chain at ${usd(t.price)}</span>`);
+    if (!first && !quietToasts() && t.usd >= 2500 && Date.now() - (loadTape.lastToast || 0) > 8000 && (loadTape.lastToast = Date.now())) toast(`${ICON_WAVE}<span><b>${esc(t.symbol)}</b> ${t.side === "buy" ? "bought" : "sold"} ${usd(t.usd, 0)} on chain at ${usd(t.price)}</span>`);
   }
   while (list.children.length > 12) list.lastElementChild.remove();
   if (tapeLast) $("#tape-block").textContent = `block ${tapeLast.toLocaleString("en-US")}`;
 }
+// ambient trade/signal pop-ups would cover the content on a phone; actions (copied, saved, locked) still toast
+const quietToasts = () => matchMedia("(max-width: 700px)").matches;
 const tickAgo = () => $$("#tape li[data-at]").forEach((li) => { const a = li.querySelector(".ago"); if (a) a.textContent = ago(+li.dataset.at); });
 function toast(html) {
   const box = $("#toasts");
@@ -522,7 +526,9 @@ function closeDrawer() { const d = $("#drawer"); d.classList.remove("open"); d.s
 $$("[data-close]").forEach((el) => el.addEventListener("click", closeDrawer));
 addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    if (!$("#kmodal").hidden) { closePalette(); return; }          // palette first
+    if (!$("#remind-pop").hidden) { closeRemind(); return; }       // small pop-ups first
+    if (!$("#mnav").hidden) { closeMenu(); return; }
+    if (!$("#kmodal").hidden) { closePalette(); return; }          // then the palette
     if ($("#drawer").classList.contains("open")) { closeDrawer(); return; }
     if (heat.zoom) { heat.zoom = null; renderHeat(); }           // then heatmap zoom
     return;
@@ -624,6 +630,7 @@ async function loadResults(cycle) {
   if (!r) {
     $("#verdict-note").textContent = "No weekend has been scored yet. The first verdict lands Monday at 9:30 AM ET.";
     $("#verdict-body").innerHTML = `<tr><td colspan="6" class="muted">Nothing scored yet.</td></tr>`;
+    $("#verdict-share").href = xIntent("Wall St. closes. The chain doesn’t. Live weekend gaps for tokenized stocks on Robinhood Chain.");
     return;
   }
   const s = r.summary;
@@ -641,8 +648,13 @@ async function loadResults(cycle) {
     <td class="r">${usd(x.close)}</td><td class="r ${cls(x.chainGapPct)}">${pctTxt(x.chainGapPct)}</td>
     <td class="r ${cls(x.actualGapPct)}">${pctTxt(x.actualGapPct)}</td><td class="r hide-sm">${x.errorPp == null ? "—" : Math.abs(x.errorPp).toFixed(2) + " pp"}</td>
     <td class="r ${x.directionHit ? "hit" : "miss"}">${x.directionHit == null ? "—" : x.directionHit ? ICON_CHECK : ICON_X}</td></tr>`).join("");
+  foldList($("#verdict-body"), 6);
   $("#verdict-chart").innerHTML = barChart(conf.slice(0, 8));
   $("#card-link").href = `/api/card/${r.cycle.id}.svg`;
+  const day = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(Date.parse(r.cycle.id));
+  $("#verdict-share").href = xIntent(s.called
+    ? `Wall St. was closed. The chain kept trading and called ${s.directionHits} of ${s.called} stock openings right (${s.directionAccuracyPct}%) for ${day}’s open.${best ? ` Closest: $${best.symbol}, called ${pctTxt(best.chainGapPct)}, opened ${pctTxt(best.actualGapPct)}.` : ""}`
+    : "Wall St. closes. The chain doesn’t. Live weekend gaps for tokenized stocks on Robinhood Chain.");
 }
 $("#verdict-body").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-sym]"); if (tr) openStock(tr.dataset.sym); });
 onRowEnter($("#verdict-body"), "tr[data-sym]", (tr) => openStock(tr.dataset.sym));
@@ -667,6 +679,8 @@ function fillPicker() {
   const liquid = state.board.stocks.filter((s) => s.chain).sort((a, b) => (b.chain.volumeUsd || 0) - (a.chain.volumeUsd || 0));
   const rest = state.board.stocks.filter((s) => !s.chain).sort((a, b) => a.symbol.localeCompare(b.symbol));
   sel.innerHTML = [...liquid, ...rest].map((s) => `<option value="${esc(s.symbol)}">${esc(s.symbol)} · ${esc(s.name)}</option>`).join("");
+  // the S&P 500 is the call everyone understands; the drawer's "Call it" can still preselect any stock
+  if ([...sel.options].some((o) => o.value === "SPY")) sel.value = "SPY";
   updateCall();
 }
 function score(predBps, actBps) {
@@ -703,6 +717,7 @@ function refreshCallButtons() {
   $("#st-wallet").classList.toggle("ok", !!state.wallet);
   $("#submit").disabled = state.submitting || !(state.wallet && phase === "weekend");
   if (state.status?.cycle) $("#st-lock").textContent = `Call saved until ${ET.format(state.status.cycle.lockAt)} ET`;
+  $("#call-remind").hidden = phase !== "trading"; // before the game opens, offer a reminder instead of a dead button
   // tell people up front when the button will work, wallet or not
   if (phase && phase !== "weekend" && !$("#call-msg").classList.contains("err") && !state.connecting) {
     setMsg(phase === "trading" ? `Calls open when Wall Street closes (${ET.format(state.status.cycle.closeAt)} ET). You can connect now and practise with the slider.` : `Calls are locked until the open (${ET.format(state.status.cycle.openAt)} ET).`);
@@ -717,8 +732,39 @@ async function loadMyCalls() {
       `<li>${esc(p.cycle)} · ${esc(p.symbol)} ${pctTxt(p.gapPct)}${p.points != null ? ` · ${p.points} pts` : ""}</li>`).join("")}</ul>` : "";
   } catch { /* optional */ }
 }
+// Sharing: X intent on every device, plus the phone's own share sheet where it exists.
+const SITE = location.origin;
+const xIntent = (text) => `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SITE)}`;
+function showCallShare(r) {
+  const box = $("#call-share");
+  const text = `My call: $${r.symbol} opens ${pctTxt(r.gapPct)} at the next open. Wall St. is closed, the chain isn’t. Can you beat the chain?`;
+  box.innerHTML = `<a class="btn btn-x" href="${esc(xIntent(text))}" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16"/><path d="M20 4 4 20"/></svg><span>Share your call on X</span></a>
+    ${navigator.share ? `<button class="btn btn-ghost-light" id="call-native"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg><span>More ways to share</span></button>` : ""}`;
+  box.hidden = false;
+  $("#call-native")?.addEventListener("click", () => navigator.share({ title: "GAPDAY", text, url: SITE }).catch(() => {}));
+}
+
+// No injected wallet: on a phone, reopen this page inside a wallet app's browser; on a computer, point to an extension.
+const isPhone = () => matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+function showWalletHelp() {
+  const box = $("#wallet-help");
+  const here = `${location.origin}${location.pathname}#call`, hostPath = `${location.host}${location.pathname}#call`;
+  const opt = (href, name, sub) => `<a class="wh-opt" href="${esc(href)}" rel="noopener"><b>${esc(name)}</b><span>${esc(sub)}</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>`;
+  box.innerHTML = isPhone()
+    ? `<p>Open GAPDAY in your wallet app to connect and sign:</p>
+       ${opt(`https://metamask.app.link/dapp/${hostPath}`, "MetaMask", "Opens this page in the MetaMask app")}
+       ${opt(`https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(here)}`, "Coinbase Wallet", "Opens this page in Coinbase Wallet")}
+       ${opt(`https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(here)}`, "Trust Wallet", "Opens this page in Trust Wallet")}
+       <p class="wh-note">Signing is a free message: no transaction, no gas. Never share your seed phrase.</p>`
+    : `<p>Add a browser wallet, then reload this page:</p>
+       ${opt("https://metamask.io/download/", "MetaMask", "Browser extension")}
+       ${opt("https://rabby.io/", "Rabby", "Browser extension")}
+       <p class="wh-note">Signing is a free message: no transaction, no gas. Never share your seed phrase.</p>`;
+  box.querySelectorAll("a").forEach((a) => { if (!isPhone()) a.target = "_blank"; });
+  box.hidden = false;
+}
 $("#connect").addEventListener("click", async () => {
-  if (!window.ethereum) { setMsg("No browser wallet found. Install one such as MetaMask or Rabby, then reload.", "err"); return; }
+  if (!window.ethereum) { setMsg(isPhone() ? "Phone browsers have no wallet built in." : "No browser wallet found.", "err"); showWalletHelp(); return; }
   if (state.connecting) return;
   state.connecting = true;
   const btn = $("#connect"); btn.disabled = true;
@@ -748,6 +794,7 @@ $("#submit").addEventListener("click", async () => {
     $("#st-done").classList.add("ok");
     setMsg(`Locked: ${r.symbol} ${pctTxt(r.gapPct)}. You can change it until ${ET.format(state.status.cycle.lockAt)} ET.`, "ok");
     toast(`${ICON_CHECK}<span>Call locked: <b>${esc(r.symbol)}</b> ${pctTxt(r.gapPct)}</span>`);
+    showCallShare(r);
     loadMyCalls();
   } catch (e) {
     $("#st-sign").classList.remove("ok");
@@ -758,10 +805,20 @@ $("#submit").addEventListener("click", async () => {
 /* ---------- leaderboard ---------- */
 async function loadLeaders() {
   const j = await api("/api/leaderboard");
-  $("#leaders-body").innerHTML = j.leaders.length ? j.leaders.slice(0, 50).map((l) => `<tr>
+  const b = j.benchmark, n = (x) => Number(x).toLocaleString("en-US");
+  // the chain plays every weekend under the same rules: the opponent to beat, pinned above the players
+  const bench = b?.predictions ? `<tr class="bench">
+    <td class="mono">—</td><td><span class="bench-name"><i aria-hidden="true"></i>THE CHAIN</span><small>benchmark · ${b.cycles} weekend${b.cycles === 1 ? "" : "s"}</small></td>
+    <td class="r">${n(b.points)}<small>${b.avgPoints} per call</small></td><td class="r">${b.predictions}</td><td class="r hide-sm">${b.hitRatePct}%</td></tr>` : "";
+  $("#leaders-note").textContent = b?.predictions
+    ? `The chain plays too: its call at the lock on every stock with real volume, scored with the same rules. It got the direction right ${b.hitRatePct}% of the time and averages ${b.avgPoints} points per call. Can you beat it?`
+    : "All-time points from settled weekends.";
+  const opens = state.status ? `${ET.format(state.status.cycle.closeAt)} ET` : "the next close";
+  $("#leaders-body").innerHTML = bench + (j.leaders.length ? j.leaders.slice(0, 50).map((l) => `<tr>
     <td class="mono">${l.rank}</td><td class="mono">${esc(l.wallet.slice(0, 6))}…${esc(l.wallet.slice(-4))}</td>
-    <td class="r">${l.points}</td><td class="r">${l.predictions}</td><td class="r hide-sm">${l.hitRatePct}%</td></tr>`).join("")
-    : `<tr><td colspan="5" class="muted">No scored calls yet. The next game opens at the close (${state.status ? ET.format(state.status.cycle.closeAt) + " ET" : "4 PM ET"}).</td></tr>`;
+    <td class="r">${n(l.points)}<small>${Math.round(l.points / l.predictions)} per call</small></td><td class="r">${l.predictions}</td><td class="r hide-sm">${l.hitRatePct}%</td></tr>`).join("")
+    : `<tr class="lb-empty"><td colspan="5"><b>No player has been scored yet.</b> Be the first to beat the chain: calls open ${esc(opens)}.
+        <span class="lb-cta"><a class="pill pill-light sm" href="#call">Call Monday</a><button class="remind-btn" data-remind>Remind me</button></span></td></tr>`);
 }
 
 /* ---------- local prefs (watchlist, alerts, compare) ---------- */
@@ -1042,7 +1099,7 @@ async function loadSignals() {
   sg.list = j.signals;
   if (!sg.type) {
     for (const s of j.signals) {
-      if (!sg.first && !sg.seen.has(s.id) && s.severity >= 3) toast(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SIG[s.type].icon}</svg><span><b>${esc(SIG[s.type].label)}:</b> ${esc(s.title)}</span>`);
+      if (!sg.first && !quietToasts() && !sg.seen.has(s.id) && s.severity >= 3) toast(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SIG[s.type].icon}</svg><span><b>${esc(SIG[s.type].label)}:</b> ${esc(s.title)}</span>`);
       sg.seen.add(s.id);
     }
     sg.first = false;
@@ -1061,6 +1118,7 @@ function renderSignalsNow() {
       <b>${esc(s.title)}</b></div>
     <span class="sig-sym mono">${esc(s.symbol)}</span><time class="dim mono">${ago(s.at)}</time>
     ${s.tx ? `<a class="sig-tx" href="https://robin.etherscan.io/tx/${esc(s.tx)}" target="_blank" rel="noopener" aria-label="View transaction">↗</a>` : ""}</li>`).join("");
+  foldList(box, 5);
 }
 setInterval(() => sg.list.forEach((s) => sigShown.add(s.id)), 1000);
 const recentSignalFor = (sym) => sg.list.find((s) => s.symbol === sym && Date.now() - s.at < 2 * 3600_000);
@@ -1082,6 +1140,7 @@ async function loadCatalysts() {
       ${!d.earnings.length && !d.macro.length ? `<p class="dim small-t">Quiet day.</p>` : ""}
       ${d.macroOther ? `<p class="dim small-t">+${d.macroOther} minor releases</p>` : ""}
     </article>`).join("");
+  foldList(box, 3);
 }
 $("#cat-days").addEventListener("click", (e) => { const b = e.target.closest("[data-csym]"); if (b) openStock(b.dataset.csym); });
 
@@ -1160,6 +1219,70 @@ $("#verify").addEventListener("click", async (e) => {
     pre.textContent = `GET ${t.dataset.try}  →  ${r.status}\n${txt.length > 2400 ? txt.slice(0, 2400) + "\n… (truncated, open the link for the full response)" : txt}`;
   } catch (err) { pre.textContent = `GET ${t.dataset.try}\n${err.message}`; }
 });
+
+/* ---------- reminders: calendar subscription (webcal), Google Calendar, one-off .ics ---------- */
+function openRemind(from) {
+  const pop = $("#remind-pop"), feed = `${location.host}/api/calendar.ics`;
+  $("#rm-sub").href = `webcal://${feed}`;
+  $("#rm-google").href = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(`webcal://${feed}`)}`;
+  const c = state.status?.cycle;
+  $("#remind-sub").textContent = c
+    ? `${state.status.phase === "trading" ? `Calls open ${fmtBoth(c.closeAt)}` : `Calls lock ${fmtBoth(c.lockAt)}`}, verdict ${fmtBoth(c.openAt)}. Your calendar shows it in your own time zone.`
+    : "Your calendar shows it in your own time zone.";
+  pop.hidden = false;
+  // next to the button on wide screens, a bottom sheet on phones
+  if (matchMedia("(min-width: 701px)").matches && from) {
+    const r = from.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    const left = clamp(r.left, 12, innerWidth - w - 12);
+    const top = r.bottom + 8 + h < innerHeight ? r.bottom + 8 : Math.max(12, r.top - h - 8);
+    Object.assign(pop.style, { left: `${left}px`, top: `${top}px` });
+  } else Object.assign(pop.style, { left: "", top: "" });
+  openRemind.from = from;
+  pop.querySelector("a")?.focus({ preventScroll: true });
+}
+function closeRemind() { $("#remind-pop").hidden = true; openRemind.from?.focus?.({ preventScroll: true }); openRemind.from = null; }
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-remind]");
+  if (b) { e.preventDefault(); if (!$("#mnav").hidden) closeMenu(); openRemind(b.closest("#mnav") ? null : b); return; }
+  if (!$("#remind-pop").hidden && !e.target.closest("#remind-pop")) closeRemind();
+});
+$("#rm-close").addEventListener("click", closeRemind);
+$$("#remind-pop a").forEach((a) => a.addEventListener("click", () => setTimeout(closeRemind, 50)));
+addEventListener("scroll", () => { if (!$("#remind-pop").hidden && matchMedia("(min-width: 701px)").matches) closeRemind(); }, { passive: true });
+
+/* ---------- phone menu ---------- */
+function openMenu() { $("#mnav").hidden = false; $("#menu-btn").setAttribute("aria-expanded", "true"); document.documentElement.classList.add("lock"); $(".mnav-cta").focus({ preventScroll: true }); }
+function closeMenu() { $("#mnav").hidden = true; $("#menu-btn").setAttribute("aria-expanded", "false"); document.documentElement.classList.remove("lock"); }
+$("#menu-btn").addEventListener("click", () => ($("#mnav").hidden ? openMenu() : closeMenu()));
+$$("#mnav [data-mclose]").forEach((el) => el.addEventListener("click", closeMenu));
+matchMedia("(min-width: 961px)").addEventListener("change", (e) => { if (e.matches) closeMenu(); });
+
+/* ---------- long lists fold on phones: first few items, then "Show all" ---------- */
+const unfolded = new Set();
+const phoneWidth = matchMedia("(max-width: 700px)");
+const folds = new Map(); // id → n
+function foldList(el, n) {
+  if (!el) return;
+  folds.set(el.id, n);
+  const items = [...el.children].filter((c) => !c.classList.contains("muted"));
+  const fold = phoneWidth.matches && items.length > n + 1;
+  const open = unfolded.has(el.id);
+  items.forEach((c, i) => c.classList.toggle("folded", fold && !open && i >= n));
+  let btn = document.querySelector(`[data-unfold="${el.id}"]`);
+  if (!fold) { btn?.remove(); return; }
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.className = "unfold"; btn.dataset.unfold = el.id; btn.type = "button";
+    btn.addEventListener("click", () => {
+      if (unfolded.has(el.id)) { unfolded.delete(el.id); foldList(el, n); (el.closest("section") || el).scrollIntoView({ block: "start" }); }
+      else { unfolded.add(el.id); foldList(el, n); }
+    });
+    (el.closest(".table-wrap") || el).after(btn);
+  }
+  btn.textContent = open ? "Show less" : `Show all ${items.length}`;
+  btn.setAttribute("aria-expanded", String(open));
+}
+phoneWidth.addEventListener("change", () => folds.forEach((n, id) => foldList(document.getElementById(id), n)));
 
 /* ---------- reveal on scroll ---------- */
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });

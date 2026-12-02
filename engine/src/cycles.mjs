@@ -226,6 +226,18 @@ export function results(ctx, cycleId) {
   };
 }
 
+// "The chain" as a player: its call at lock on every stock with real volume, scored with the same rules as people.
+export function chainBenchmark(ctx, cycleId = null) {
+  const rows = ctx.db.prepare(`SELECT * FROM results WHERE chain_gap IS NOT NULL AND actual_gap IS NOT NULL
+    AND (confidence IS NULL OR confidence <> 'low') ${cycleId ? "AND cycle = ?" : ""}`).all(...(cycleId ? [cycleId] : []));
+  let points = 0, hits = 0;
+  for (const r of rows) { const s = scorePrediction(Math.round(r.chain_gap * 10000), r.actual_gap); points += s.points; if (s.hit) hits++; }
+  const cycles = new Set(rows.map((r) => r.cycle)).size;
+  return { name: "The chain", predictions: rows.length, points, hits, cycles,
+    hitRatePct: rows.length ? Math.round((hits / rows.length) * 1000) / 10 : null,
+    avgPoints: rows.length ? Math.round(points / rows.length) : null };
+}
+
 export function settledCycles(ctx) {
   return ctx.db.prepare("SELECT cycle, COUNT(*) n FROM results GROUP BY cycle ORDER BY cycle DESC LIMIT 52").all()
     .map((r) => ({ id: r.cycle, stocks: r.n }));
