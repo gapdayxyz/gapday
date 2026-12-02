@@ -1,0 +1,15 @@
+{
+  "name": "weekend-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Weekend gap engine for Robinhood Chain stock tokens: indexer, pricing, prediction game and API.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/main.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --test test/engine.test.mjs"
+  },
+  "dependencies": {
+    "viem": "2.48.4"
+  }
+}

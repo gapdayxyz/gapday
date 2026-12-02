@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GAPDAY</title>
+  <meta name="description" content="Wall Street closes. Stock tokens on Robinhood Chain keep trading. GAPDAY tracks the weekend move, lets you call Monday's open, and scores everyone at 9:30.">
+  <meta property="og:title" content="GAPDAY">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="Stock tokens keep trading on Robinhood Chain after the bell. Watch the weekend gap live and call Monday’s open.">
+  <meta property="og:image" content="/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GAPDAY">
+  <meta name="twitter:description" content="Wall St. closes. The chain doesn’t. Weekend gaps, live, and a points game on Monday’s open.">
+  <meta name="twitter:image" content="/assets/og.png">
+  <meta name="theme-color" content="#0b0b0b">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/icon-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=27">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0B0B'/%3E%3Crect x='7' y='9' width='6' height='14' rx='2' fill='%23F4F4F1'/%3E%3Crect x='19' y='9' width='6' height='14' rx='2' fill='%23F4F4F1'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23E5262A'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="progress" aria-hidden="true"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="GAPDAY home">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="7" y="8" width="6" height="16" rx="2" fill="currentColor"/><rect x="19" y="8" width="6" height="16" rx="2" fill="currentColor"/><circle cx="16" cy="16" r="2.6" fill="var(--red)"/></svg>
+      <span>GAP<b>DAY</b></span>
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="#heat">Heatmap</a>
+      <a href="#signals">Signals</a>
+      <a href="#chart">Chart</a>
+      <a href="#rewind">Rewind</a>
+      <a href="#board">Board</a>
+      <a href="#verdict">Verdict</a>
+      <a href="#leaders">Leaders</a>
+      <a href="#verify">Verify</a>
+    </nav>
+    <button class="kbtn" id="open-k" aria-label="Search stocks and actions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+    <a class="pill pill-light" href="#call">Call Monday <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero" id="hero">
+      <div class="grid-bg" aria-hidden="true"></div>
+      <div class="slips" id="slips" aria-hidden="true"></div>
+
+      <!-- THE GAP: Wall Street (halftone) reaches down, the chain (wireframe) reaches up -->
+      <figure class="hands" aria-hidden="true"><canvas id="hands-canvas"></canvas></figure>
+
+      <div class="hero-type">
+        <p class="eyebrow rise"><span class="dot small" aria-hidden="true"></span>GAPDAY · the weekend stock market</p>
+        <h1 aria-label="Wall Street closes. The chain doesn't.">
+          <span class="l1 rise">WALL ST.</span>
+          <span class="l2 rise">CLOSES.</span>
+          <span class="l3 rise red">THE CHAIN</span>
+          <span class="l4 rise red">DOESN’T.</span>
+        </h1>
+        <p class="hero-sub rise">Stock tokens keep trading on Robinhood Chain after the bell. GAPDAY tracks where they go all weekend, lets you call Monday’s open, and scores everyone at 9:30.</p>
+        <div class="hero-cta rise">
+          <a class="btn-big" href="#call">Call Monday <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+          <a class="btn-ghost" href="#rewind"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Rewind last weekend</a>
+        </div>
+        <div class="phase rise" id="phase">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="phase-label">Connecting…</span>
+          <span class="mono" id="countdown">--:--:--</span>
+        </div>
+      </div>
+
+    </section>
+
+    <section class="live" aria-label="Live market">
+      <div class="watch" id="watch" aria-label="Your watchlist"></div>
+      <aside class="side">
+        <div class="spy-card" id="spy-card">
+          <p class="eyebrow"><span class="dot small" aria-hidden="true"></span><span id="spy-label">SPY on chain</span></p>
+          <p class="spy-num mono" id="spy-num">—</p>
+          <div class="spark" id="spy-spark"></div>
+          <p class="dim small-t" id="spy-sub">S&amp;P 500 ETF token, live from Uniswap v4</p>
+        </div>
+        <div class="tape-card" aria-label="Live on-chain trades">
+          <div class="tape-head">
+            <span class="eyebrow"><span class="dot small" aria-hidden="true"></span>Live tape</span>
+            <span class="mono dim" id="tape-block">block —</span>
+          </div>
+          <ol class="tape" id="tape" aria-live="off"><li class="muted">Loading trades…</li></ol>
+        </div>
+      </aside>
+    </section>
+
+    <!-- COUNTERS -->
+    <section class="counters" aria-label="Live numbers">
+      <div><p class="c-num mono" data-count="trades24h">—</p><p class="dim">trades in 24 h</p></div>
+      <div><p class="c-num mono" data-count="volume24hUsd" data-usd>—</p><p class="dim">volume in 24 h</p></div>
+      <div><p class="c-num mono" data-count="stocksTracked">—</p><p class="dim">stock tokens tracked</p></div>
+      <div><p class="c-num mono" data-count="pools">—</p><p class="dim">Uniswap v4 pools watched</p></div>
+    </section>
+
+    <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee"></div></div>
+
+    <!-- HOW IT WORKS (light) -->
+    <section class="paper" id="how">
+      <div class="paper-inner">
+        <p class="eyebrow dark">How a weekend works</p>
+        <h2 class="statement reveal"><span class="dot big" aria-hidden="true"></span>Every Friday at 4 PM the NYSE goes dark. <span class="fade">Stock tokens don’t. Their weekend price is a live guess at Monday’s open, and nobody is keeping score. We are.</span></h2>
+        <div class="timeline reveal" role="tablist" aria-label="Weekend timeline">
+          <div class="track" aria-hidden="true"><div class="track-fill" id="track-fill"></div></div>
+          <button class="step" role="tab" data-step="0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><b>Friday close</b><span class="mono" data-time="close">4:00 PM ET</span></button>
+          <button class="step" role="tab" data-step="1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><b>Weekend tape</b><span class="mono">Sat – Sun</span></button>
+          <button class="step" role="tab" data-step="2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><b>Calls lock</b><span class="mono" data-time="lock">Sun 8:00 PM ET</span></button>
+          <button class="step" role="tab" data-step="3"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg><b>Monday verdict</b><span class="mono" data-time="open">Mon 9:30 AM ET</span></button>
+        </div>
+        <div class="step-panel" id="step-panel" role="tabpanel" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- HEATMAP -->
+    <section class="dark-sec" id="heat">
+      <div class="sec-head">
+        <h2 class="reveal"><span class="dot big" aria-hidden="true"></span>Heatmap</h2>
+        <p class="dim" id="heat-note">Grouped by sector, sized by on-chain volume, colored by the move. Hover to read, click a sector name to zoom in, click a stock to open it.</p>
+      </div>
+      <div class="heat-controls">
+        <div class="seg" role="group" aria-label="Color tiles by">
+          <button data-color="move" class="on">Move</button><button data-color="activity">Activity</button>
+        </div>
+        <div class="seg" role="group" aria-label="Filter">
+          <button data-filter="all" class="on">All</button><button data-filter="up">Up</button><button data-filter="down">Down</button>
+        </div>
+        <label class="spot"><span>Spotlight ≥ <b class="mono" id="spot-out">0.00%</b></span>
+          <input type="range" id="spot" min="0" max="200" step="5" value="0" aria-label="Spotlight threshold"></label>
+        <label class="toggle"><input type="checkbox" id="flashes" checked><span class="knob" aria-hidden="true"></span>Live trade flashes</label>
+      </div>
+      <div class="tm-bar">
+        <nav class="crumbs" id="tm-crumbs" aria-label="Heatmap level"></nav>
+        <div class="seg" role="group" aria-label="Size tiles by">
+          <button data-size="volume" class="on">Size: volume</button><button data-size="trades">Trades</button><button data-size="equal">Equal</button>
+        </div>
+      </div>
+      <div class="treemap" id="heat-grid" role="group" aria-label="Stock heatmap grouped by sector"><p class="muted">Loading…</p></div>
+      <div class="tm-pop" id="tm-pop" role="tooltip" hidden></div>
+      <div class="heat-scale mono dim" aria-hidden="true" id="heat-scale"><span>−3%</span><i></i><span>0</span><i class="pos"></i><span>+3%</span></div>
+    </section>
+
+    <!-- CHART -->
+    <section class="chart-sec" id="chart">
+      <h2 class="sr-h">Chart</h2>
+      <div class="cpanel">
+        <div class="cp-top">
+          <div>
+            <p class="cp-eyebrow">On-chain price · volume</p>
+            <div class="cp-value"><span id="cp-price">—</span><b id="cp-change" class="cp-badge">—</b></div>
+            <div class="cp-chips" id="cp-chips"></div>
+          </div>
+          <div class="cp-right">
+            <div class="cp-tools">
+              <label class="cp-add"><span class="sr">Add a stock</span><select id="cp-add"><option value="">+ Add stock</option></select></label>
+              <button class="cp-icon" id="cp-snap" aria-label="Download chart as image"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
+            </div>
+            <div class="cp-ranges" role="group" aria-label="Range"><button data-range="1h">1h</button><button data-range="4h">4h</button><button data-range="1d" class="on">1d</button><button data-range="3d">3d</button><button data-range="1w">1w</button></div>
+          </div>
+        </div>
+        <div class="cp-kpis" id="cp-kpis"></div>
+        <div class="cp-chart" id="cp-chart"><p class="cp-load">Loading chart…</p></div>
+      </div>
+    </section>
+
+    <!-- ORDER FLOW -->
+    <section class="dark-sec" id="flow">
+      <div class="sec-head">
+        <h2 class="reveal"><span class="dot big" aria-hidden="true"></span>Order flow</h2>
+        <div class="seg" role="group" aria-label="Window">
+          <button data-win="900">15m</button><button data-win="3600" class="on">1h</button><button data-win="14400">4h</button><button data-win="86400">24h</button>
+        </div>
+      </div>
+      <div class="flow-top">
+        <article class="fcard"><p class="stat-label">Breadth · stocks up vs down on chain</p>
+          <div class="ratio" id="breadth"><i class="a"></i><i class="b"></i></div><p class="split-l mono" id="breadth-l">—</p></article>
+        <article class="fcard"><p class="stat-label">Pressure · buy vs sell volume</p>
+          <div class="ratio" id="pressure"><i class="a"></i><i class="b"></i></div><p class="split-l mono" id="pressure-l">—</p></article>
+        <article class="fcard wide"><p class="stat-label">Buys above the line, sells below</p><div class="buckets" id="buckets"></div></article>
+      </div>
+      <div class="flow-lists">
+        <article class="fcard"><p class="stat-label">Net buying</p><ol class="netlist" id="net-buy"></ol></article>
+        <article class="fcard"><p class="stat-label">Net selling</p><ol class="netlist" id="net-sell"></ol></article>
+      </div>
+      <article class="fcard crypto" id="crypto">
+        <div class="cr-head"><p class="stat-label">Crypto link · ETH on chain and the stocks that move with it</p></div>
+        <div class="cr-body">
+          <div class="cr-eth"><p class="cr-k">ETH</p><p class="cr-price mono" id="cr-price">—</p>
+            <p class="cr-sub"><span id="cr-24">—</span> 24 h · <span id="cr-close">—</span> <span id="cr-ref" class="dim"></span></p></div>
+          <ol class="cr-list" id="cr-list"><li class="dim">Loading…</li></ol>
+        </div>
+        <p class="dim small-t">Correlation and beta of 30-minute on-chain returns against ETH over 7 days. A beta of 1.2 means the token tends to move 1.2% when ETH moves 1%.</p>
+      </article>
+    </section>
+
+    <!-- CATALYSTS -->
+    <section class="paper" id="catalysts">
+      <div class="paper-inner">
+        <div class="rw-head">
+          <div><p class="eyebrow dark">Catalysts</p>
+            <h2 class="statement sm reveal">What could move the open. <span class="fade">Earnings for the stocks we track, and the US data that matters.</span></h2></div>
+          <div class="cat-legend"><span class="gr">GAP RISK</span> lands between the close and the next open</div>
+        </div>
+        <div class="cat-days" id="cat-days"><p class="muted">Loading…</p></div>
+      </div>
+    </section>
+
+    <!-- SIGNALS -->
+    <section class="dark-sec" id="signals">
+      <div class="sec-head">
+        <h2 class="reveal"><span class="dot big" aria-hidden="true"></span>Signals</h2>
+        <div class="seg" role="group" aria-label="Signal type">
+          <button data-sig="" class="on">All</button><button data-sig="spike">Volume spikes</button><button data-sig="whale">Whales</button><button data-sig="momentum">Momentum</button><button data-sig="dislocation">Dislocations</button>
+        </div>
+      </div>
+      <p class="dim sig-note">Detected on chain every 30 seconds. Spikes: an hour with 3× the usual volume and at least $2,000. Whales: one trade of $5,000+ and 10× the usual size. Momentum: 1.5%+ on chain within an hour. Dislocations: 1%+ away from the official quote while markets are open, 2%+ from the last close during a gap.</p>
+      <ol class="sig-feed" id="sig-feed"><li class="muted">Loading…</li></ol>
+    </section>
+
+    <!-- REWIND -->
+    <section class="paper" id="rewind">
+      <div class="paper-inner">
+        <div class="rw-head">
+          <div>
+            <p class="eyebrow dark">Rewind</p>
+            <h2 class="statement sm reveal">Replay last weekend, <span class="fade">half an hour at a time.</span></h2>
+          </div>
+          <div class="rw-clock">
+            <p class="mono rw-time" id="rw-time">—</p>
+            <p class="rw-phase" id="rw-phase">—</p>
+          </div>
+        </div>
+        <div class="rw-controls">
+          <button class="play" id="rw-play" aria-label="Play replay"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" id="rw-icon"><path d="M6 3 20 12 6 21Z"/></svg></button>
+          <input type="range" id="rw-range" min="0" max="0" value="0" aria-label="Replay position">
+          <div class="seg light" role="group" aria-label="Speed"><button data-speed="1" class="on">1×</button><button data-speed="3">3×</button><button data-speed="8">8×</button></div>
+        </div>
+        <div class="rw-body">
+          <div class="rw-tiles" id="rw-tiles"><p class="muted">Loading replay…</p></div>
+          <div class="rw-side">
+            <p class="eyebrow dark">Biggest moves at this moment</p>
+            <ol class="rw-movers" id="rw-movers"></ol>
+            <div class="rw-final" id="rw-final"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAP BOARD -->
+    <section class="dark-sec" id="board">
+      <div class="sec-head">
+        <h2 class="reveal"><span class="dot big" aria-hidden="true"></span>Gap board</h2>
+        <p class="dim" id="board-note">Loading…</p>
+      </div>
+      <div class="controls">
+        <label class="search">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="sr">Search stocks</span>
+          <input id="q" type="search" placeholder="Search NVDA, Tesla…  ( / )" autocomplete="off">
+        </label>
+        <div class="seg" role="group" aria-label="Sort">
+          <button data-sort="move" class="on">Biggest move</button>
+          <button data-sort="volume">Volume</button>
+          <button data-sort="az">A–Z</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="only-watch"><span class="knob" aria-hidden="true"></span>Watchlist only</label>
+        <label class="toggle"><input type="checkbox" id="thin" checked><span class="knob" aria-hidden="true"></span>Hide thin data</label>
+      </div>
+      <div class="table-wrap">
+        <table class="board">
+          <thead><tr><th class="star-h"><span class="sr">Watch</span></th><th>Stock</th><th class="r">Official</th><th class="r">Chain</th><th class="r" id="gap-h">Chain vs official</th><th class="r hide-sm">Trades</th><th class="r hide-sm">Data</th></tr></thead>
+          <tbody id="board-body"><tr><td colspan="7" class="muted">Loading the board…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LAST VERDICT -->
+    <section class="dark-sec" id="verdict">
+      <div class="sec-head">
+        <h2 class="reveal"><span class="dot big" aria-hidden="true"></span>Last weekend’s verdict</h2>
+        <p class="dim" id="verdict-note">—</p>
+      </div>
+      <div class="stats">
+        <article class="stat stat-chart reveal">
+          <div class="chart" id="verdict-chart"></div>
+          <div class="legend"><span><i class="sw red"></i>Chain at lock</span><span><i class="sw white"></i>Actual open</span></div>
+          <p class="stat-label">Chain call vs Monday open</p>
+        </article>
+        <article class="stat reveal"><p class="stat-label">Direction calls right</p><p class="stat-num" id="s-hits">—</p><p class="dim small-t" id="s-hits-sub"></p></article>
+        <article class="stat reveal"><p class="stat-label">Median miss</p><p class="stat-num" id="s-miss">—</p><p class="dim small-t">percentage points</p></article>
+        <article class="stat reveal"><p class="stat-label">Closest call</p><p class="stat-num sm" id="s-best">—</p><p class="dim small-t" id="s-best-sub"></p></article>
+      </div>
+      <div class="table-wrap">
+        <table class="board">
+          <thead><tr><th>Stock</th><th class="r">Fri close</th><th class="r">Chain called</th><th class="r">Actual</th><th class="r hide-sm">Miss</th><th class="r">Call</th></tr></thead>
+          <tbody id="verdict-body"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="trackrec fcard" id="track">
+        <div class="cr-head"><p class="stat-label">Track record · how often the chain called the open</p><div class="track-tabs" id="track-tabs"></div></div>
+        <div class="track-chart" id="track-chart"><p class="dim">Loading…</p></div>
+      </div>
+      <a class="pill pill-ghost" id="card-link" href="/api/card/latest.svg" target="_blank" rel="noopener">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Result card for X</a>
+    </section>
+
+    <!-- CALL MONDAY (light) -->
+    <section class="paper" id="call">
+      <div class="paper-inner split">
+        <div>
+          <p class="eyebrow dark">Call Monday</p>
+          <h2 class="statement sm reveal">Where does it open? <span class="fade">Drag your call. Points only, no money.</span></h2>
+          <div class="field">
+            <label for="pick">Stock</label>
+            <select id="pick"></select>
+          </div>
+          <div class="field">
+            <label for="call-range">Your call for the open vs Friday close</label>
+            <div class="big-call mono" id="call-out">+0.00%</div>
+            <input type="range" id="call-range" min="-500" max="500" step="5" value="0" aria-describedby="call-out">
+            <div class="range-scale mono"><span>−5%</span><span>0</span><span>+5%</span></div>
+          </div>
+          <div class="versus" id="versus" aria-label="Your call compared with the chain and the crowd"></div>
+          <div class="field">
+            <label for="what-if">What if it actually opens at…</label>
+            <input type="range" id="what-if" min="-500" max="500" step="5" value="120">
+            <p class="score-line">Opens <b class="mono" id="whatif-out">+1.20%</b> → you’d score <b class="mono red-t" id="score-out">—</b> <span class="dim">(50 for the direction, up to 100 for closeness)</span></p>
+          </div>
+        </div>
+        <div class="call-card reveal">
+          <p class="eyebrow">Lock in your call</p>
+          <p class="call-sum" id="call-sum">—</p>
+          <ol class="steps-list">
+            <li id="st-wallet"><span class="n">1</span>Connect a wallet</li>
+            <li id="st-sign"><span class="n">2</span>Sign a free message, no gas</li>
+            <li id="st-done"><span class="n">3</span><span id="st-lock">Call saved until the lock</span></li>
+          </ol>
+          <button class="btn" id="connect"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Connect wallet</span></button>
+          <button class="btn btn-red" id="submit" disabled><span>Sign &amp; lock call</span></button>
+          <p class="call-msg" id="call-msg" role="status"></p>
+          <div class="my-calls" id="my-calls"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEADERS -->
+    <section class="dark-sec" id="leaders">
+      <div class="sec-head">
+        <h2 class="reveal"><span class="dot big" aria-hidden="true"></span>Leaderboard</h2>
+        <p class="dim">All-time points from settled weekends.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="board">
+          <thead><tr><th>#</th><th>Wallet</th><th class="r">Points</th><th class="r">Calls</th><th class="r hide-sm">Direction right</th></tr></thead>
+          <tbody id="leaders-body"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <!-- VERIFY -->
+    <section class="dark-sec" id="verify">
+      <div class="sec-head">
+        <h2 class="reveal"><span class="dot big" aria-hidden="true"></span>Don’t trust. Verify.</h2>
+        <p class="dim">Every number here comes from public data you can check yourself. This is where it comes from, how it is computed, and the same API the page reads.</p>
+      </div>
+      <div class="proof-grid">
+        <article class="fcard proof"><p class="stat-label"><span class="dot small" aria-hidden="true"></span>Indexed up to block</p>
+          <a class="pf-big mono" id="pf-block" target="_blank" rel="noopener">—</a><p class="dim small-t" id="pf-block-sub">—</p></article>
+        <article class="fcard proof"><p class="stat-label">Latest swap we read</p>
+          <a class="pf-mid mono" id="pf-tx" target="_blank" rel="noopener">—</a><p class="dim small-t" id="pf-tx-sub">—</p></article>
+        <article class="fcard proof"><p class="stat-label">Coverage</p>
+          <p class="pf-big mono" id="pf-swaps">—</p><p class="dim small-t" id="pf-cov">—</p></article>
+        <article class="fcard proof"><p class="stat-label">Contracts read</p><ul class="pf-contracts" id="pf-contracts"></ul></article>
+      </div>
+      <div class="proof-two">
+        <article class="fcard"><p class="stat-label">Data sources</p><ul class="pf-list" id="pf-sources"></ul></article>
+        <article class="fcard"><p class="stat-label">Open API · the exact data this page renders</p>
+          <ul class="pf-list" id="pf-api"></ul><pre class="pf-pre" id="pf-pre" hidden></pre></article>
+      </div>
+      <div class="method">
+        <details open><summary>How the on-chain price is computed</summary>
+          <p>Every <code>Swap</code> event on the Uniswap v4 PoolManager for a pool that pairs a stock token with USDG or ETH is read from the chain. The price comes from the pool’s <code>sqrtPriceX96</code> after the swap. ETH-quoted pools are converted with ETH/USD from ETH/USDG pools on the same chain. A stock’s price at a moment is the volume-weighted average of the last 15 minutes of swaps, widening to 1 h and 6 h when it is quiet. Prints more than 3 MADs from the median are dropped, and pools quoting more than 20% away from the reference price are ignored as junk, unless at least three trades agree on a bigger move (then it is shown, labelled low confidence).</p></details>
+        <details><summary>How a gap is measured</summary>
+          <p>At the close (4:00 PM ET, 1:00 PM on half days) the official quote for every stock token is recorded from Robinhood’s public quote API. During the gap the board shows the on-chain price against that close. At the lock (8:00 PM ET the evening before the open) the on-chain price is frozen as the chain’s call. One minute after the open, the official quote is recorded again. Gap = open ÷ close − 1. Token prices already include the dividend multiplier on both sides, so dividends don’t distort it. If the engine was down at the close or open, the on-chain price around that moment is used instead and the result is labelled as rebuilt from chain data.</p></details>
+        <details><summary>Confidence labels</summary>
+          <p><b>High</b>: 10+ trades and $5,000+ of volume, last trade within 30 minutes. <b>Medium</b>: 3+ trades and $500+, last trade within 2 hours. <b>Low</b>: anything thinner. Accuracy stats only count calls with medium or high confidence.</p></details>
+        <details><summary>How calls are scored</summary>
+          <p>Direction right = 50 points. Closeness adds up to 100 more, minus 1 point per 5 basis points of miss (0 once you miss by 5 percentage points). Calls are signed with your wallet (free, no transaction) and lock at the same time as the chain’s call. Points only: there is nothing to buy and nothing to win.</p></details>
+        <details><summary>What this is not</summary>
+          <p>Not investment advice, not a broker, not affiliated with Robinhood. No custody, no deposits, no token required. Weekend on-chain volume can be thin, which is why every number carries its confidence. Stock tokens are not available to US persons.</p></details>
+      </div>
+      <p class="pf-repo" id="pf-repo"></p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div>
+      <b>GAP<span class="red">DAY</span></b>
+      <p class="dim">Data: official stock-token quotes and Uniswap v4 swaps on Robinhood Chain (chain 4663). Gaps compare token prices, so dividend multipliers cancel out.</p>
+      <p class="foot-links"><a href="https://github.com/gapdayxyz/gapday" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>Source code on GitHub</a><a href="/api/proof" target="_blank" rel="noopener">Raw proof (JSON)</a></p>
+    </div>
+    <p class="dim small-t">Not investment advice. The game uses points only: nothing to buy, nothing to win. Stock tokens are not available to US persons. Independent project, not affiliated with Robinhood. Hand photo by Anastasiya Badun on Unsplash.</p>
+  </footer>
+
+  <div class="kmodal" id="kmodal" hidden>
+    <div class="kbg" data-kclose></div>
+    <div class="kbox" role="dialog" aria-modal="true" aria-label="Search">
+      <div class="kin"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="kq" aria-label="Search stocks, sections and actions" placeholder="Search a stock, jump to a section, run an action…" autocomplete="off" aria-controls="klist"><kbd>Esc</kbd></div>
+      <ul class="klist" id="klist" role="listbox"></ul>
+      <p class="khint dim">↑ ↓ to move · Enter to open · click ★ to add to your watchlist</p>
+    </div>
+  </div>
+
+  <div class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-bg" data-close></div>
+    <aside class="drawer-panel" role="dialog" aria-modal="true" aria-label="Stock details">
+      <button class="icon-btn" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <div id="drawer-body"></div>
+    </aside>
+  </div>
+
+  <script src="/app.js?v=27" type="module"></script>
+</body>
+</html>
