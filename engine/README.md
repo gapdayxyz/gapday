@@ -10,7 +10,7 @@ The engine behind [gapday.xyz](https://gapday.xyz). It measures how tokenized st
 npm install
 cp .env.example .env   # optional: ADMIN_TOKEN, SITE_URL, ...
 npm start              # site + API on http://127.0.0.1:8787
-npm test               # 19 tests
+npm test               # 20 tests
 ```
 
 Needs Node 22.13 or newer (it uses the SQLite module built into Node, so there is no separate database).

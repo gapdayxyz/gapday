@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Not found · GAPDAY</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b0b0b">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <style>
+    :root { --ink: #0b0b0b; --paper: #f4f4f1; --dim: #8c8c88; --red: #e5262a; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--ink); color: var(--paper); font-family: Archivo, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+    main { min-height: 100vh; display: grid; place-content: center; gap: 24px; padding: 48px 16px; max-width: 720px; margin: 0 auto; }
+    .code { font: 500 14px/1 ui-monospace, "JetBrains Mono", Consolas, monospace; color: var(--dim); letter-spacing: .08em; }
+    h1 { margin: 0; font-size: clamp(40px, 9vw, 88px); line-height: .9; letter-spacing: -.03em; font-weight: 900; }
+    h1 span { color: var(--red); display: block; }
+    p { margin: 0; color: var(--dim); font-size: 16px; line-height: 1.6; max-width: 46ch; }
+    nav { display: flex; flex-wrap: wrap; gap: 12px; }
+    a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 700; text-decoration: none; transition: transform .15s, background .2s; }
+    a:active { transform: scale(.97); }
+    a.main { background: var(--red); color: #fff; }
+    a.main:hover, a.main:focus-visible { background: #ff3b3f; }
+    a.ghost { border: 1px solid rgba(255,255,255,.2); color: var(--paper); }
+    a.ghost:hover, a.ghost:focus-visible { border-color: var(--paper); }
+    a:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="code">404 · NOT FOUND</p>
+    <h1>This page closed.<span>The chain didn’t.</span></h1>
+    <p>There is nothing at this address. The live gap board, the heatmap and last weekend’s verdict are all on the home page.</p>
+    <nav>
+      <a class="main" href="/">Back to GAPDAY</a>
+      <a class="ghost" href="/#verify">Verify the data</a>
+    </nav>
+  </main>
+</body>
+</html>

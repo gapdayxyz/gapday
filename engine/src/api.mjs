@@ -284,6 +284,16 @@ function contentHash(file, root, seen = new Set()) {
   finally { seen.delete(file); }
 }
 
+// Unknown pages: people get the HTML 404 page, scripts keep the JSON error.
+function notFound(res, root) {
+  const wantsHtml = /text\/html/.test(res.req?.headers?.accept || "");
+  const page = root && path.join(root, "404.html");
+  if (!wantsHtml || !page || !fs.existsSync(page)) return send(res, 404, { error: "not found" });
+  const body = fs.readFileSync(page);
+  res.writeHead(404, { ...SECURITY, ...hsts(), "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-length": body.length });
+  res.end(body);
+}
+
 function serveStatic(pathname, res, url) {
   let rel;
   try { rel = decodeURIComponent(pathname); } catch { return send(res, 400, { error: "bad path" }); }
@@ -293,11 +303,11 @@ function serveStatic(pathname, res, url) {
   if (rel.endsWith("/")) rel += "index.html";
   const root = path.resolve(config.webDir);
   const file = path.resolve(root, "." + rel);
-  if (!file.startsWith(root + path.sep)) return send(res, 404, { error: "not found" });
+  if (!file.startsWith(root + path.sep)) return notFound(res, root);
   fs.stat(file, (se, st) => {
-    if (se || !st.isFile()) return send(res, 404, { error: "not found" });
+    if (se || !st.isFile()) return notFound(res, root);
     fs.readFile(file, (e, buf) => {
-      if (e) return send(res, 404, { error: "not found" });
+      if (e) return notFound(res, root);
       const ext = path.extname(file), type = TYPES[ext] || "application/octet-stream";
       // Asset links carry ?v=<content hash>, rewritten here from whatever version the source says.
       // That makes the year-long immutable cache safe: a changed file always gets a new URL.

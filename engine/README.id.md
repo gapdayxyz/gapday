@@ -9,7 +9,7 @@ cd engine
 npm install
 copy .env.example .env   # opsional, isi ADMIN_TOKEN dll
 npm start                # API di http://127.0.0.1:8787
-npm test                 # 19 tes
+npm test                 # 20 tes
 ```
 
 Pertama kali jalan, engine:
@@ -95,7 +95,7 @@ Satu tebakan per saham per cycle (bisa diubah sampai lock). Poin: arah benar 50,
 - Snapshot per saham: yang gagal dicoba lagi. Pembukaan diambil dari harga resmi 1 menit setelah bel, sisanya dari chain setelah 7 menit.
 - Rate limit cuma buat `/api/*`. Di belakang nginx, set `TRUST_PROXY=1` biar IP klien diambil dari hop terakhir `X-Forwarded-For`.
 - Halaman cuma boleh di-frame dari domain sendiri (`SAMEORIGIN`), HTML nggak di-cache (`no-store`).
-- Tes: `npm test` (19 tes, termasuk tes regresi buat semua bug dari audit).
+- Tes: `npm test` (20 tes, termasuk tes regresi buat semua bug dari audit).
 
 ## Siap dicek (Lighthouse, scanner keamanan, LARP check)
 - **Header keamanan** di semua respons: Content-Security-Policy (script cuma dari domain sendiri), X-Frame-Options SAMEORIGIN, nosniff, Referrer-Policy, Permissions-Policy, COOP/CORP. HSTS otomatis nyala kalau `SITE_URL` pakai https.

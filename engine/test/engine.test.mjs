@@ -265,6 +265,25 @@ test("api: prototype keys are not valid chart ranges", async () => {
   assert.deepEqual(codes, [400, 400, 400]);
 });
 
+test("web: unknown pages get the HTML 404 page, scripts still get JSON", async () => {
+  const db = openDb(":memory:");
+  const server = makeApi({ db, log: () => {} });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const { port } = server.address();
+  const html = await fetch(`http://127.0.0.1:${port}/no-such-page`, { headers: { accept: "text/html" } });
+  const json = await fetch(`http://127.0.0.1:${port}/no-such-page`);
+  const ico = await fetch(`http://127.0.0.1:${port}/favicon.ico`);
+  const sec = await fetch(`http://127.0.0.1:${port}/.well-known/security.txt`);
+  server.close();
+  assert.equal(html.status, 404);
+  assert.match(html.headers.get("content-type"), /text\/html/);
+  assert.match(await html.text(), /This page closed/);
+  assert.equal(json.status, 404);
+  assert.deepEqual(await json.json(), { error: "not found" });
+  assert.equal(ico.status, 200);
+  assert.match(await sec.text(), /^Contact: /);
+});
+
 test("signals: a long-lasting dislocation is reported once per gap, not every hour", () => {
   const db = openDb(":memory:");
   db.prepare("INSERT INTO assets (symbol, name, address, multiplier) VALUES ('NVDA','NVIDIA','0x1',1)").run();

@@ -1132,7 +1132,7 @@ async function loadProof() {
     `<li><span>${esc(k)}</span><a class="mono" href="${ex}/address/${esc(a)}" target="_blank" rel="noopener">${esc(short(a))}</a><button class="pf-copy" data-copyaddr="${esc(a)}" aria-label="Copy ${esc(k)} address">Copy</button></li>`).join("");
   $("#pf-sources").innerHTML = p.sources.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)} <span aria-hidden="true">↗</span></a></li>`).join("");
   if (!$("#pf-api").children.length) $("#pf-api").innerHTML = API_LIST.map(([u, what]) => `<li><a class="mono" href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a><span class="dim">${esc(what)}</span><button class="pf-try" data-try="${esc(u)}">Try it</button></li>`).join("");
-  $("#pf-repo").innerHTML = p.repo ? `Source code: <a href="${esc(p.repo)}" target="_blank" rel="noopener">${esc(p.repo)}</a>` : "";
+  $("#pf-repo").innerHTML = (p.repo ? `Source code: <a href="${esc(p.repo)}" target="_blank" rel="noopener">${esc(p.repo.replace(/^https?:\/\//, ""))}</a> · ` : "") + `In your terminal: <a href="https://www.npmjs.com/package/gapday" target="_blank" rel="noopener"><code>npx gapday</code></a>`;
 }
 $("#verify").addEventListener("click", async (e) => {
   const c = e.target.closest("[data-copyaddr]");
