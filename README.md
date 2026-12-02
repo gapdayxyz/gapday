@@ -10,6 +10,7 @@
   <a href="https://github.com/gapdayxyz/gapday/actions/workflows/test.yml"><img src="https://github.com/gapdayxyz/gapday/actions/workflows/test.yml/badge.svg" alt="tests"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A522.13-111111" alt="Node 22.13+">
   <img src="https://img.shields.io/badge/chain-Robinhood%20Chain%204663-e5262a" alt="Robinhood Chain 4663">
+  <a href="https://www.npmjs.com/package/gapday"><img src="https://img.shields.io/npm/v/gapday?label=npx%20gapday&color=e5262a" alt="npm"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license"></a>
 </p>
 
@@ -30,10 +31,22 @@ The NYSE closes at 4:00 PM on Friday. Stock tokens on Robinhood Chain keep tradi
 
 Also: a live gap board, on-chain signals (volume spikes, whales, dislocations), earnings and macro catalysts, the weekly verdict (chain vs. real open), a points-only "Call Monday" game signed with your wallet, and a leaderboard.
 
+## In your terminal
+
+```sh
+npx gapday            # biggest moves right now
+npx gapday NVDA       # one stock: chain vs. official, last gap, largest trades
+npx gapday verdict    # last weekend: the chain's call vs. the real open
+npx gapday proof      # latest indexed block, last swap, contracts read
+```
+
+No dependencies, read-only. Source in [`cli/`](cli).
+
 ## How it works
 
 - **Engine** (`engine/`): Node 22.13+, no framework, SQLite built into Node, `viem` for chain reads. It indexes Uniswap v4 `Initialize`/`Swap` events, prices every stock token with an outlier-resistant VWAP and a confidence score, and settles each weekend or holiday gap against the official open. It also serves the website and a public JSON API.
 - **Web** (`web/`): static HTML, CSS and vanilla JS modules. No build step.
+- **CLI** (`cli/`): the `gapday` npm package, a terminal client for the same public API.
 
 Details, every endpoint and the scoring rules are in [`engine/README.md`](engine/README.md).
 

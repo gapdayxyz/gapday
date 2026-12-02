@@ -1,0 +1,15 @@
+{
+  "name": "gapday",
+  "version": "0.1.0",
+  "description": "Wall St. closes. The chain doesn't. The GAPDAY weekend gap board for Robinhood Chain stock tokens, in your terminal.",
+  "type": "module",
+  "bin": { "gapday": "bin/gapday.js" },
+  "files": ["bin/", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "keywords": ["gapday", "robinhood-chain", "tokenized-stocks", "stock-tokens", "weekend", "gap", "onchain", "uniswap-v4", "cli"],
+  "homepage": "https://gapday.xyz",
+  "repository": { "type": "git", "url": "git+https://github.com/gapdayxyz/gapday.git", "directory": "cli" },
+  "bugs": { "url": "https://github.com/gapdayxyz/gapday/issues" },
+  "license": "MIT",
+  "author": "GAPDAY (https://gapday.xyz)"
+}
