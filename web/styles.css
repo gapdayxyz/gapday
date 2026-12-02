@@ -633,7 +633,7 @@ kbd { font: 500 11px var(--mono); padding: 2px 6px; border-radius: 6px; border: 
 @media (max-width: 960px) { .flow-top { grid-template-columns: 1fr 1fr; } .flow-top .wide { grid-column: 1 / 3; } .flow-lists { grid-template-columns: 1fr; } .kbtn span, .kbtn kbd { display: none; } }
 @media (max-width: 600px) { .flow-top { grid-template-columns: 1fr; } .flow-top .wide { grid-column: auto; } .netlist li { grid-template-columns: 54px 1fr 70px; } .netlist small { display: none; } }
 
-/* ---------- v6: barcode chart ---------- */
+/* ---------- v6: chart panel ---------- */
 .chart-sec { padding: 24px clamp(8px, 1.4vw, 20px); }
 .cpanel { background: var(--red); color: #fff; border-radius: var(--r-big); padding: clamp(20px, 3.4vw, 40px) clamp(20px, 3.4vw, 40px) 0; overflow: hidden; color-scheme: light; }
 .cp-top { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
@@ -662,30 +662,43 @@ kbd { font: 500 11px var(--mono); padding: 2px 6px; border-radius: 6px; border: 
 .cp-kpi p { margin: 0; font-size: 13px; opacity: .75; }
 .cp-kpi b { display: block; font: 600 clamp(18px, 2vw, 26px) var(--display); margin: 10px 0 4px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .cp-kpi span { font-size: 12px; opacity: .7; }
-.cp-chart { position: relative; height: 340px; margin: 0 calc(-1 * clamp(20px, 3.4vw, 40px)); cursor: crosshair; outline: none; }
+.cp-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.cp-modes { display: flex; gap: 0; border: 1px solid rgba(255,255,255,.35); border-radius: 10px; overflow: hidden; }
+.cp-modes button { min-height: 36px; padding: 0 12px; border: 0; background: transparent; color: rgba(255,255,255,.8); cursor: pointer; font: 500 13px var(--mono); transition: background .2s, color .2s; }
+.cp-modes button:hover:not(:disabled) { color: #fff; background: rgba(255,255,255,.1); }
+.cp-modes button.on { background: rgba(0,0,0,.25); color: #fff; }
+.cp-modes button:disabled { opacity: .45; cursor: not-allowed; }
+.cp-chart { position: relative; height: 380px; margin: 0 calc(-1 * clamp(20px, 3.4vw, 40px)); padding: 0 8px 6px 4px; outline: none; }
 .cp-load { padding: 40px; opacity: .8; }
 
-.bc { position: relative; }
-.bc-svg { width: 100%; height: 100%; display: block; }
-.bc-line { filter: drop-shadow(0 1px 0 rgba(0,0,0,.15)); }
-.bc-pin { position: absolute; top: 0; bottom: 0; width: 0; pointer-events: none; }
-.bc-stem { position: absolute; left: -1px; top: var(--top); bottom: 0; width: 2px; background: #fff; opacity: .9; }
-.bc-ring { position: absolute; left: -9px; top: calc(var(--top) - 9px); width: 18px; height: 18px; border-radius: 50%; border: 4px solid #fff; background: var(--red); box-sizing: border-box; }
-.bc-label { position: absolute; left: 16px; top: calc(var(--top) - 14px); white-space: nowrap; display: grid; gap: 2px; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
-.bc-label.left { left: auto; right: 16px; text-align: right; }
-.bc-label b { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.bc-label span { font: 500 12px var(--mono); opacity: .9; }
-.bc-label .bc-other { color: var(--c); background: var(--cb, rgba(11,11,11,.78)); padding: 1px 6px; border-radius: 4px; justify-self: start; opacity: 1; text-shadow: none; }
-.bc-label.left .bc-other { justify-self: end; }
-.bc-label .bc-vol { opacity: .7; }
-.bc-dots i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(0,0,0,.35); pointer-events: none; }
-.bc-dark .bc-stem { background: var(--white); }
-.bc-dark .bc-ring { background: var(--ink); border-color: var(--white); }
+/* ---------- TradingView Lightweight Charts wrapper ---------- */
+.tv-host { position: absolute; inset: 0; }
+.cp-chart .tv-host { inset: 0 8px 6px 4px; }
+.tv-legend { position: absolute; top: 10px; left: 14px; z-index: 3; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; max-width: calc(100% - 110px);
+  font: 500 12px var(--mono); pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.25); font-variant-numeric: tabular-nums; }
+.tv-legend b { font-weight: 700; }
+.tv-sym { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.tv-sym i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.tv-ohlc em { font-style: normal; font-weight: 700; margin-left: 4px; }
+.tv-vol, .tv-when { opacity: .78; }
+.tv-when b { font-weight: 600; }
+.cpanel .tv-ohlc em.dn { color: #2a0405; text-shadow: none; }
+.d-bc .tv-legend { color: var(--white); }
+.d-bc .tv-ohlc em.up { color: var(--white); } .d-bc .tv-ohlc em.dn { color: #ff4a3d; }
+.tv-reset { position: absolute; z-index: 3; top: 8px; right: 78px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid currentColor;
+  background: rgba(0,0,0,.25); color: inherit; font: 600 12px var(--mono); cursor: pointer; transition: transform .15s, background .2s; }
+.tv-reset:hover { background: rgba(0,0,0,.4); } .tv-reset:active { transform: scale(.95); }
+.tv-reset:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 640px) {
+  .tv-legend { font-size: 11px; gap: 2px 8px; max-width: calc(100% - 70px); }
+  .tv-vol, .tv-ohl { display: none; }
+  .tv-reset { right: 64px; }
+}
 .d-ranges { display: flex; gap: 6px; margin: 18px 0 8px; }
 .d-ranges button { border-color: var(--line); color: var(--dim); }
 .d-ranges button.on { background: var(--white); color: var(--ink); }
-.d-bc { height: 260px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #0e0e0e; cursor: crosshair; outline: none; }
-@media (max-width: 900px) { .cp-kpis { grid-template-columns: 1fr 1fr; } .cp-right { align-items: flex-start; } .cp-chart { height: 280px; } }
+.d-bc { position: relative; height: 300px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #0e0e0e; outline: none; }
+@media (max-width: 900px) { .cp-kpis { grid-template-columns: 1fr 1fr; } .cp-right { align-items: flex-start; } .cp-row { justify-content: flex-start; } .cp-chart { height: 340px; } }
 
 /* ---------- v7: signals, catalysts, crypto link, track record ---------- */
 .sig-note { max-width: 760px; font-size: 14px; margin: -8px 0 18px; }

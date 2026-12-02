@@ -6,7 +6,7 @@ import { etToMs, status, cycleById, cyclesAround, closeMs } from "../src/calenda
 import { swapPrice, robustVwap, chainPriceAt, confidenceOf } from "../src/pricing.mjs";
 import { scorePrediction, predictionMessage, submitPrediction, leaderboard } from "../src/game.mjs";
 import { openDb } from "../src/db.mjs";
-import { settle, results, board } from "../src/cycles.mjs";
+import { settle, results, board, candles, wallStreetOpen } from "../src/cycles.mjs";
 import { storeSwaps } from "../src/indexer.mjs";
 import { parseAssets, parseQuotes, tokenMid } from "../src/robinhood.mjs";
 import { resultCard } from "../src/card.mjs";
@@ -282,6 +282,19 @@ test("web: unknown pages get the HTML 404 page, scripts still get JSON", async (
   assert.deepEqual(await json.json(), { error: "not found" });
   assert.equal(ico.status, 200);
   assert.match(await sec.text(), /^Contact: /);
+});
+
+test("chart: candles ignore junk prints and mark the hours Wall Street is open", () => {
+  // bucket 0: real trades 100..103 plus a junk print at 160 (outside the band) and an outlier at 112
+  const rows = [[1, 100], [2, 103], [3, 160], [4, 99], [5, 101], [6, 112], [7, 101.5], [8, 100.5], [12, 104]].map(([ts, price]) => ({ ts, price }));
+  const c = candles(rows, 0, 10, 3, 101);
+  assert.deepEqual(c[0], { o: 100, h: 103, l: 99, c: 100.5 });
+  assert.deepEqual(c[1], { o: 104, h: 104, l: 104, c: 104 });
+  assert.equal(c[2], null);
+  assert.equal(wallStreetOpen(etToMs("2026-12-02", 10, 0)), true);
+  assert.equal(wallStreetOpen(etToMs("2026-12-02", 17, 0)), false);
+  assert.equal(wallStreetOpen(etToMs("2026-12-05", 12, 0)), false); // Saturday
+  assert.equal(wallStreetOpen(etToMs("2026-11-27", 14, 0)), false); // half day closes at 1 PM
 });
 
 test("signals: a long-lasting dislocation is reported once per gap, not every hour", () => {

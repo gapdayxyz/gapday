@@ -1,5 +1,5 @@
 // Gap cycles: reference snapshots (close, lock, open), settlement, live board and per-stock detail.
-import { status, cycleById, cyclesAround } from "./calendar.mjs";
+import { status, cycleById, cyclesAround, etDate, isTradingDay, openMs, closeMs } from "./calendar.mjs";
 import { chainPriceAt, median } from "./pricing.mjs";
 import { syncQuotes, tokenMid } from "./robinhood.mjs";
 import { tx, meta, logEvent } from "./db.mjs";
@@ -242,6 +242,9 @@ export function series(ctx, symbols, range = "1d", now = Date.now()) {
   const end = sec(now) - (sec(now) % step) + step, start = end - span, n = span / step;
   // bucket i covers (start + i*step, start + (i+1)*step], matching the price sampled at its right edge
   const volQ = db.prepare(`SELECT CAST((ts - ? - 1) / ? AS INTEGER) b, SUM(usd) usd, COUNT(*) c FROM swaps WHERE symbol = ? AND ts > ? AND ts <= ? AND usd >= 1 GROUP BY b`);
+  const tradeQ = db.prepare(`SELECT ts, price FROM swaps WHERE symbol = ? AND ts > ? AND ts <= ? AND usd >= 1 ORDER BY ts, log_index`);
+  // was Wall Street open during each bucket (its middle)? lets the chart shade the hours only the chain trades
+  const session = Array.from({ length: n }, (_, i) => wallStreetOpen((start + i * step + step / 2) * 1000));
   const out = symbols.map((symbol) => {
     const anchor = tokenMid(quoteOf(db, symbol)) ?? chainPriceAt(db, symbol, sec(now))?.price;
     const prices = [];
@@ -252,12 +255,37 @@ export function series(ctx, symbols, range = "1d", now = Date.now()) {
     }
     const vols = new Array(n).fill(0), trades = new Array(n).fill(0);
     for (const r of volQ.all(start, step, symbol, start, end)) if (r.b >= 0 && r.b < n) { vols[r.b] = Math.round(r.usd); trades[r.b] = r.c; }
-    return { symbol, prices, vols, trades, last };
+    const ohlc = anchor ? candles(tradeQ.all(symbol, start, end), start, step, n, anchor) : new Array(n).fill(null);
+    return { symbol, prices, ohlc, vols, trades, last };
   });
-  const res = { range, start: start * 1000, stepMs: step * 1000, points: n, series: out };
+  const res = { range, start: start * 1000, stepMs: step * 1000, points: n, session, series: out };
   if (seriesCache.size > 200) seriesCache.clear();
   seriesCache.set(key, res);
   return res;
+}
+
+export function wallStreetOpen(ms) {
+  const d = etDate(ms);
+  return isTradingDay(d) && ms >= openMs(d) && ms < closeMs(d);
+}
+
+// Open/high/low/close per bucket from the swaps themselves. Same junk filter as the price line:
+// trades outside ±20% of the reference are ignored, then prints more than 3 MADs from the bucket median are dropped.
+export function candles(rows, start, step, n, anchor, band = 0.2) {
+  const by = Array.from({ length: n }, () => []);
+  for (const r of rows) {
+    if (Math.abs(r.price / anchor - 1) > band) continue;
+    const b = Math.floor((r.ts - start - 1) / step);
+    if (b >= 0 && b < n) by[b].push(r.price);
+  }
+  const r4 = (x) => Math.round(x * 1e4) / 1e4;
+  return by.map((ps) => {
+    if (!ps.length) return null;
+    const med = median(ps), mad = median(ps.map((p) => Math.abs(p - med)));
+    const ok = mad > 0 ? ps.filter((p) => Math.abs(p - med) <= 3 * 1.4826 * mad) : ps;
+    const use = ok.length ? ok : ps;
+    return { o: r4(use[0]), h: r4(Math.max(...use)), l: r4(Math.min(...use)), c: r4(use.at(-1)) };
+  });
 }
 
 // Buy vs sell flow over a window: per stock, totals, and 12 time buckets.

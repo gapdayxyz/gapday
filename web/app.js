@@ -1,7 +1,7 @@
 // GAPDAY front end. Talks to the engine API on the same origin.
 import { mountHands } from "./hands.js?v=27";
 import { initMotion } from "./motion.js?v=27";
-import { barcodeChart, rangeStats, fmtUsd, fmtPct, compact } from "./barcode.js?v=27";
+import { gapChart, lineColors, rangeStats, fmtUsd, fmtPct, compact } from "./tvchart.js?v=1";
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -941,9 +941,15 @@ $$("#flow [data-win]").forEach((b) => b.addEventListener("click", () => { $$("#f
   onRowEnter($(id), "li[data-sym]", (l) => openStock(l.dataset.sym));
 });
 
-/* ---------- barcode chart panel ---------- */
-let cmp = store.get("gapday.compare", ["SPY", "NVDA"]).slice(0, 4);
-const cp = { range: "1d", data: null };
+/* ---------- chart panel (TradingView Lightweight Charts) ---------- */
+let cmp = store.get("gapday.compare", ["SPY"]).slice(0, 4);
+const cp = { range: "1d", data: null, mode: store.get("gapday.chartMode", "candles") };
+// close, lock and open of the current and previous gap, drawn as markers when they fall in the range
+function gapEvents() {
+  const s = state.status; if (!s) return [];
+  return [s.previous, s.cycle].filter(Boolean).flatMap((c) => [
+    { at: c.closeAt, label: "Close" }, { at: c.lockAt, label: "Lock" }, { at: c.openAt, label: "Open" }]);
+}
 function addCompare(sym) { if (!cmp.includes(sym)) { cmp = [...cmp, sym].slice(-4); store.set("gapday.compare", cmp); } loadChart(); }
 async function loadChart() {
   if (!cmp.length) cmp = ["SPY"];
@@ -960,7 +966,13 @@ async function loadChart() {
 }
 function renderChart() {
   const d = cp.data; if (!d) return;
-  const { colors } = barcodeChart($("#cp-chart"), d, { variant: "red", height: 340 });
+  const multi = d.series.length > 1;
+  gapChart($("#cp-chart"), d, { variant: "red", mode: cp.mode, events: gapEvents() });
+  const colors = lineColors("red");
+  $$("#chart [data-mode]").forEach((b) => {
+    b.classList.toggle("on", !multi && b.dataset.mode === cp.mode);
+    b.disabled = multi; b.title = multi ? "Comparing stocks: lines in %" : "";
+  });
   const st = d.series.map(rangeStats);
   const main = st[0], s0 = d.series[0];
   $("#cp-price").textContent = fmtUsd(main.last);
@@ -982,20 +994,21 @@ $("#cp-chips").addEventListener("click", (e) => {
   const u = e.target.closest("[data-uncmp]"); if (u) { cmp = cmp.filter((s) => s !== u.dataset.uncmp); store.set("gapday.compare", cmp); loadChart(); return; }
   const m = e.target.closest("[data-main]"); if (m) { cmp = [m.dataset.main, ...cmp.filter((s) => s !== m.dataset.main)]; store.set("gapday.compare", cmp); loadChart(); }
 });
+$$("#chart [data-mode]").forEach((b) => b.addEventListener("click", () => {
+  cp.mode = b.dataset.mode; store.set("gapday.chartMode", cp.mode); renderChart();
+}));
 $("#cp-snap").addEventListener("click", () => {
-  // export the chart SVG as a PNG on the panel's red background
-  const svg = $("#cp-chart svg"); if (!svg) return;
-  const r = svg.getBoundingClientRect(), scale = 2;
-  const xml = new XMLSerializer().serializeToString(svg).replace("<svg ", `<svg width="${r.width}" height="${r.height}" `);
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement("canvas"); c.width = r.width * scale; c.height = r.height * scale;
-    const g = c.getContext("2d"); g.fillStyle = "#d42127"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-    g.fillStyle = "#fff"; g.font = `700 ${18 * scale}px Archivo, Arial`; g.fillText(`GAPDAY · ${cmp.join(" vs ")} · ${cp.range}`, 16 * scale, 28 * scale);
-    const a = document.createElement("a"); a.download = `gapday-${cmp.join("-")}-${cp.range}.png`; a.href = c.toDataURL("image/png"); a.click();
-    toast(`${ICON_CHECK}<span>Chart image saved</span>`);
-  };
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
+  // the chart canvas on the panel's red background, with a title and the site address
+  const shot = $("#cp-chart")._gc?.chart.takeScreenshot(); if (!shot) return;
+  const k = shot.width / Math.max(1, $("#cp-chart").clientWidth);
+  const pad = 24 * k, head = 56 * k, c = document.createElement("canvas");
+  c.width = shot.width + pad * 2; c.height = shot.height + head + pad;
+  const g = c.getContext("2d"); g.fillStyle = "#d42127"; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(shot, pad, head);
+  g.fillStyle = "#fff"; g.font = `700 ${18 * k}px Archivo, Arial`; g.fillText(`GAPDAY · ${cmp.join(" vs ")} · ${cp.range}`, pad, 36 * k);
+  g.font = `500 ${13 * k}px "JetBrains Mono", monospace`; g.textAlign = "right"; g.fillText("gapday.xyz", c.width - pad, 36 * k);
+  const a = document.createElement("a"); a.download = `gapday-${cmp.join("-")}-${cp.range}.png`; a.href = c.toDataURL("image/png"); a.click();
+  toast(`${ICON_CHECK}<span>Chart image saved</span>`);
 });
 
 let drawerChartReq = 0;
@@ -1005,7 +1018,7 @@ async function drawDrawerChart(sym, range) {
   try {
     const d = await api(`/api/series?symbols=${encodeURIComponent(sym)}&range=${range}`);
     if (my !== drawerChartReq || $("#d-bc")?.dataset.sym !== sym) return;
-    barcodeChart($("#d-bc"), d, { variant: "dark", height: 260 });
+    gapChart($("#d-bc"), d, { variant: "dark", mode: "candles", events: gapEvents() });
   } catch (e) { box.innerHTML = `<p class="dim">No chart: ${esc(e.message)}</p>`; }
 }
 $("#drawer").addEventListener("click", (e) => {
@@ -1013,7 +1026,8 @@ $("#drawer").addEventListener("click", (e) => {
   $$("#drawer [data-drange]").forEach((x) => x.classList.toggle("on", x === b));
   drawDrawerChart($("#d-bc").dataset.sym, b.dataset.drange);
 });
-setInterval(() => { if (document.visibilityState === "visible" && !$("#cp-chart").matches(":hover")) safe(loadChart); }, 30000);
+// refresh every 30 s; a zoomed or panned view stays as it is
+setInterval(() => { if (document.visibilityState === "visible") safe(loadChart); }, 30000);
 
 /* ---------- signals feed ---------- */
 const SIG = {

@@ -10,7 +10,7 @@ The engine behind [gapday.xyz](https://gapday.xyz). It measures how tokenized st
 npm install
 cp .env.example .env   # optional: ADMIN_TOKEN, SITE_URL, ...
 npm start              # site + API on http://127.0.0.1:8787
-npm test               # 20 tests
+npm test               # 21 tests
 ```
 
 Needs Node 22.13 or newer (it uses the SQLite module built into Node, so there is no separate database).
@@ -62,7 +62,7 @@ All responses are JSON. Percentages are already in percent (`1.8` means 1.8%). T
 | GET | `/api/cycles` | Settled cycles |
 | GET | `/api/history` | Chain accuracy per settled weekend (track record) |
 | GET | `/api/stats`, `/api/sparks`, `/api/tape` | Counters, sparklines, latest trades |
-| GET | `/api/series?symbols=SPY,NVDA&range=1d` | Price + volume buckets (`1h`, `4h`, `1d`, `3d`, `1w`; up to 4 stocks) |
+| GET | `/api/series?symbols=SPY,NVDA&range=1d` | Price, OHLC candles and volume per bucket, plus `session` (Wall Street open or not) (`1h`, `4h`, `1d`, `3d`, `1w`; up to 4 stocks) |
 | GET | `/api/flow?window=3600` | Buy vs. sell flow (900, 3600, 14400 or 86400 seconds) |
 | GET | `/api/replay/latest`, `/api/replay/:cycle` | Frame-by-frame replay of a weekend |
 | GET | `/api/signals?type=&symbol=` | Detected signals (kept for 7 days) |

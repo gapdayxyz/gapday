@@ -25,7 +25,7 @@ The NYSE closes at 4:00 PM on Friday. Stock tokens on Robinhood Chain keep tradi
 | | |
 |---|---|
 | **Heatmap**: every stock token grouped by sector, sized by on-chain volume, colored by the move since the close. Thin-data stocks are greyed out. | ![Heatmap](.github/screens/heat.png) |
-| **Chart**: on-chain price and volume for up to 4 stocks, from 1 hour to 1 week. | ![Chart](.github/screens/chart.png) |
+| **Chart**: on-chain candles or lines with volume for up to 4 stocks, from 1 hour to 1 week, with the hours Wall Street is closed shaded and the close, lock and open marked. Built on TradingView Lightweight Charts™; drag, pinch and tap work on phones. | ![Chart](.github/screens/chart.png) |
 | **Rewind**: replay the last weekend half an hour at a time. | ![Rewind](.github/screens/rewind.png) |
 | **Verify**: the latest indexed block, the last swap read, the contracts, the data sources and the open API the page itself uses. | ![Verify](.github/screens/verify.png) |
 
