@@ -10,7 +10,7 @@ The engine behind [gapday.xyz](https://gapday.xyz). It measures how tokenized st
 npm install
 cp .env.example .env   # optional: ADMIN_TOKEN, SITE_URL, ...
 npm start              # site + API on http://127.0.0.1:8787
-npm test               # 23 tests
+npm test               # 24 tests
 ```
 
 Needs Node 22.13 or newer (it uses the SQLite module built into Node, so there is no separate database).
@@ -77,6 +77,7 @@ All responses are JSON. Percentages are already in percent (`1.8` means 1.8%). T
 | GET | `/api/card/latest.svg`, `/api/card/:cycle.svg` | Result card (1200×630) |
 | POST | `/api/admin/jobs`, `/api/admin/replay/:cycle`, `/api/admin/backfill` | Admin jobs (header `x-admin-token`; disabled when `ADMIN_TOKEN` is empty) |
 | GET | `/api/admin/state` | Internal state and recent events (admin) |
+| GET | `/api/admin/visits?days=14` | Visitor counts: daily unique visitors, page views, sources (admin) |
 
 ### Making a prediction
 

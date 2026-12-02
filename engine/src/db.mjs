@@ -36,6 +36,9 @@ export function openDb(file) {
       PRIMARY KEY (cycle, wallet, symbol));
     CREATE INDEX IF NOT EXISTS predictions_wallet ON predictions(wallet);
     CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, kind TEXT, data TEXT);
+    -- privacy-friendly visit counts: a daily-salted hash per visitor (salt kept in memory only), no IPs, no cookies
+    CREATE TABLE IF NOT EXISTS visits (day TEXT, visitor TEXT, PRIMARY KEY (day, visitor));
+    CREATE TABLE IF NOT EXISTS pageviews (day TEXT, path TEXT, source TEXT, n INTEGER, PRIMARY KEY (day, path, source));
   `);
   return db;
 }

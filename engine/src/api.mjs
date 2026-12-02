@@ -8,6 +8,7 @@ import { config, CHAIN_ID, POOL_MANAGER, USDG } from "./config.mjs";
 import { status } from "./calendar.mjs";
 import { board, stockDetail, results, settledCycles, chainBenchmark, cycleView, replayCycle, runJobs, stats, replay, sparks, flow, series, RANGES, OPEN_FALLBACK_DELAY, cyclesAround } from "./cycles.mjs";
 import { calendarFeed } from "./ics.mjs";
+import { trackVisit, visitStats } from "./visits.mjs";
 import { messageFor, submitPrediction, walletPredictions, leaderboard } from "./game.mjs";
 import { resultCard } from "./card.mjs";
 import { catalysts } from "./catalysts.mjs";
@@ -163,6 +164,7 @@ export function makeApi(ctx) {
       res.end(svg);
       return SENT;
     }],
+    ["GET", /^\/api\/admin\/visits$/, ({ req, url }) => { admin(req); return visitStats(ctx.db, Math.min(90, Math.max(1, Number(url.searchParams.get("days")) || 14))); }],
     ["GET", /^\/api\/calendar\.ics$/, ({ url, res }) => {
       const once = url.searchParams.has("once");
       const body = calendarFeed({ site: config.siteUrl, once });
@@ -211,7 +213,14 @@ export function makeApi(ctx) {
     try {
       try { url = new URL(req.url, "http://x"); } catch { throw err("bad request URL"); }
       const ip = clientIp(req);
-      if (!url.pathname.startsWith("/api/") && req.method === "GET" && config.webDir) return serveStatic(url.pathname, res, url);
+      if (!url.pathname.startsWith("/api/") && req.method === "GET" && config.webDir) {
+        // count page loads (not assets) for the owner's visitor stats; never blocks or breaks a page
+        if (/^\/(index\.html|privacy)?$/.test(url.pathname)) {
+          try { trackVisit(ctx.db, { ip, ua: req.headers["user-agent"], referer: req.headers.referer, url, host: req.headers.host }); }
+          catch (e) { ctx.log?.(`visit count failed: ${e.message}`); }
+        }
+        return serveStatic(url.pathname, res, url);
+      }
       if (limited(ip, 1, 240) || (req.method === "POST" && limited(ip, 1, 30))) throw err("too many requests", 429);
       let m, route;
       for (const r of ROUTES) if (r[0] === req.method && (m = url.pathname.match(r[1]))) { route = r; break; }
@@ -308,8 +317,9 @@ function serveStatic(pathname, res, url) {
   try { rel = decodeURIComponent(pathname); } catch { return send(res, 400, { error: "bad path" }); }
   if (rel === "/robots.txt") return sendText(res, "text/plain; charset=utf-8", `User-agent: *\nAllow: /\nDisallow: /api/\n${config.siteUrl ? `Sitemap: ${config.siteUrl}/sitemap.xml\n` : ""}`);
   if (rel === "/sitemap.xml" && config.siteUrl) return sendText(res, "application/xml; charset=utf-8",
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${config.siteUrl}/</loc><changefreq>hourly</changefreq></url></urlset>\n`);
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${config.siteUrl}/</loc><changefreq>hourly</changefreq></url><url><loc>${config.siteUrl}/privacy</loc><changefreq>monthly</changefreq></url></urlset>\n`);
   if (rel.endsWith("/")) rel += "index.html";
+  if (rel === "/privacy") rel = "/privacy.html"; // clean URL for the privacy & terms page
   const root = path.resolve(config.webDir);
   const file = path.resolve(root, "." + rel);
   if (!file.startsWith(root + path.sep)) return notFound(res, root);
@@ -323,9 +333,10 @@ function serveStatic(pathname, res, url) {
       if (ext === ".html" || ext === ".js" || ext === ".css") buf = Buffer.from(withHashes(file, buf.toString("utf8"), root));
       if (ext === ".html" && config.siteUrl) {
         // absolute URLs for social cards and the canonical link once the public domain is known
+        const page = `${config.siteUrl}${rel === "/index.html" ? "/" : rel.replace(/\.html$/, "")}`;
         buf = Buffer.from(buf.toString("utf8")
           .replaceAll('content="/assets/', `content="${config.siteUrl}/assets/`)
-          .replace("</title>", `</title>\n  <link rel="canonical" href="${config.siteUrl}/">\n  <meta property="og:url" content="${config.siteUrl}/">`));
+          .replace("</title>", `</title>\n  <link rel="canonical" href="${page}">\n  <meta property="og:url" content="${page}">`));
       }
       // versioned files (?v=N) never change under the same URL; images change rarely
       const cache = ext === ".html" ? "no-store"

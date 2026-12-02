@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy &amp; terms · GAPDAY</title>
+  <meta name="description" content="What GAPDAY stores, what it doesn’t, and the rules of the free points game.">
+  <meta name="theme-color" content="#0b0b0b">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <style>
+    :root { --ink: #0b0b0b; --paper: #f4f4f1; --dim: #a3a29c; --line: rgba(255,255,255,.1); --red: #e5262a; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--ink); color: var(--paper); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px clamp(16px, 4vw, 56px);
+      background: rgba(11,11,11,.85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--paper); text-decoration: none; font-weight: 800; letter-spacing: .04em; }
+    .brand b { color: var(--red); }
+    .back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: 700; font-size: 14px; text-decoration: none; transition: transform .15s; }
+    .back:active { transform: scale(.97); }
+    main { max-width: 760px; margin: 0 auto; padding: clamp(32px, 6vw, 72px) 16px 80px; }
+    .eyebrow { margin: 0; font: 600 12px ui-monospace, Consolas, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+    h1 { margin: 10px 0 8px; font-size: clamp(36px, 7vw, 64px); line-height: 1; letter-spacing: -.03em; font-weight: 900; }
+    h1 span { color: var(--red); }
+    .lede { color: var(--dim); margin: 0 0 32px; }
+    nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 40px; }
+    nav.toc a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--paper); text-decoration: none; font-size: 14px; }
+    nav.toc a:hover { border-color: var(--paper); }
+    h2 { font-size: 26px; letter-spacing: -.02em; margin: 48px 0 12px; scroll-margin-top: 90px; }
+    h3 { font-size: 17px; margin: 26px 0 6px; }
+    p, li { color: #dcdbd6; }
+    ul { padding-left: 20px; }
+    li { margin: 6px 0; }
+    a { color: var(--paper); text-underline-offset: 3px; }
+    a:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 4px; }
+    .box { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; background: rgba(255,255,255,.03); margin: 18px 0; }
+    .box p { margin: 0; }
+    footer { border-top: 1px solid var(--line); padding: 24px clamp(16px, 4vw, 56px); color: var(--dim); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/" aria-label="GAPDAY home"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="7" y="8" width="6" height="16" rx="2" fill="currentColor"/><rect x="19" y="8" width="6" height="16" rx="2" fill="currentColor"/><circle cx="16" cy="16" r="2.6" fill="#e5262a"/></svg><span>GAP<b>DAY</b></span></a>
+    <a class="back" href="/">Back to GAPDAY</a>
+  </header>
+  <main>
+    <p class="eyebrow">Last updated December 3, 2026</p>
+    <h1>Privacy <span>&amp;</span> terms</h1>
+    <p class="lede">Short version: no account, no cookies, no ads, no tracking. A free points game on public data. The details are below.</p>
+    <nav class="toc" aria-label="On this page"><a href="#privacy">Privacy</a><a href="#terms">Terms of the game</a><a href="#contact">Contact</a></nav>
+
+    <h2 id="privacy">Privacy</h2>
+    <div class="box"><p>GAPDAY sets no cookies, shows no ads, uses no third-party analytics and never asks for your email, name or seed phrase.</p></div>
+
+    <h3>When you make a call</h3>
+    <ul>
+      <li>We store your wallet address, the stock you called, your number, the message you signed with its signature, and the time. That is what proves the call is yours and was made before the lock.</li>
+      <li>Calls and points are a public game record: the leaderboard shows a shortened wallet address with its points.</li>
+      <li>Signing is a free message, never a transaction. We never ask for an approval, a transfer or your seed phrase.</li>
+    </ul>
+
+    <h3>Visitor counts</h3>
+    <ul>
+      <li>To know roughly how many people visit, the server counts page loads. A visitor is counted with a one-way hash of the IP address and browser name, mixed with a random key that exists only in memory and changes every day. The IP address itself is not stored, and a hash can’t be traced back to you or matched with another day.</li>
+      <li>We also count which site sent a visit (for example x.com), taken from the standard referrer your browser sends. Counts are kept for 60 days.</li>
+    </ul>
+
+    <h3>Server logs and abuse protection</h3>
+    <ul>
+      <li>Like most websites, the web server keeps standard access logs (IP address, time, page requested, browser) for security and debugging. They are not used for profiling and are rotated by the server.</li>
+      <li>To stop abuse of the API, the server keeps a count of requests per IP address in memory for one minute.</li>
+    </ul>
+
+    <h3>Stored only in your browser</h3>
+    <ul><li>Your watchlist, price alerts and chart settings live in your browser’s local storage. They never leave your device; clearing your browser data removes them.</li></ul>
+
+    <h3>Other services</h3>
+    <ul>
+      <li>Fonts load from Google Fonts, so Google receives your IP address and browser details when the page loads.</li>
+      <li>Links to the block explorer, X, wallet apps and Google Calendar open those services only when you click them; their own privacy policies apply.</li>
+      <li>Market data (stock-token quotes, the earnings calendar, on-chain swaps) is fetched by our server, not by your browser.</li>
+    </ul>
+    <p>We don’t sell or share data. To have your calls removed from the leaderboard, open an issue from the contact link below and sign a message with the same wallet if we ask you to prove it’s yours.</p>
+
+    <h2 id="terms">Terms of the game</h2>
+    <ul>
+      <li><b>Free, points only.</b> There is nothing to buy and nothing to win. Points have no monetary value and can’t be exchanged or transferred.</li>
+      <li><b>Not investment advice.</b> GAPDAY shows public data and a game. Nothing here is a recommendation to buy or sell anything.</li>
+      <li><b>Data as is.</b> Prices can be delayed, thin or wrong. Weekend liquidity is often thin, which is why every number carries a confidence level. The service is provided “as is”, without warranty, and can be down or change at any time.</li>
+      <li><b>Stock tokens.</b> GAPDAY does not issue, sell, hold or broker any token. Stock tokens are not available to US persons.</li>
+      <li><b>Fair play.</b> One call per stock per wallet each round. We may remove calls or wallets that abuse the game (for example automated or mass-created wallets) and may correct or reset scores if a data error is found.</li>
+      <li><b>Not affiliated</b> with Robinhood, NYSE, Nasdaq, TradingView or any exchange. Their names are used only to describe the data.</li>
+      <li><b>Liability.</b> To the extent the law allows, GAPDAY is not liable for losses from using the site or relying on its data.</li>
+      <li><b>Changes.</b> These terms can change; the date at the top shows the latest version.</li>
+      <li>The source code is public under the MIT license.</li>
+    </ul>
+
+    <h2 id="contact">Contact</h2>
+    <p>Questions or requests: <a href="https://github.com/gapdayxyz/gapday/issues" target="_blank" rel="noopener">open an issue on GitHub</a>. Security problems: <a href="https://github.com/gapdayxyz/gapday/security/advisories/new" target="_blank" rel="noopener">report privately</a>.</p>
+  </main>
+  <footer>GAPDAY · <a href="/">gapday.xyz</a> · <a href="/#faq">FAQ</a> · <a href="/#verify">Verify the data</a></footer>
+</body>
+</html>

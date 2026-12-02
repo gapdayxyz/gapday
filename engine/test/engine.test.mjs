@@ -8,6 +8,7 @@ import { scorePrediction, predictionMessage, submitPrediction, leaderboard } fro
 import { openDb } from "../src/db.mjs";
 import { settle, results, board, candles, wallStreetOpen, chainBenchmark } from "../src/cycles.mjs";
 import { calendarFeed } from "../src/ics.mjs";
+import { trackVisit, visitStats } from "../src/visits.mjs";
 import { storeSwaps } from "../src/indexer.mjs";
 import { parseAssets, parseQuotes, tokenMid } from "../src/robinhood.mjs";
 import { resultCard } from "../src/card.mjs";
@@ -319,6 +320,23 @@ test("calendar: feed has calls-open and verdict events with reminders, valid lin
   assert.equal((once.match(/BEGIN:VEVENT/g) || []).length, 2);
   assert.ok((all.match(/BEGIN:VEVENT/g) || []).length >= 16);
   assert.ok(all.split("\r\n").every((l) => Buffer.byteLength(l) <= 75));
+});
+
+test("visits: unique per day without storing IPs, bots ignored, sources from ?ref and referrer", () => {
+  const db = openDb(":memory:");
+  const u = (p) => new URL(p, "https://gapday.xyz");
+  const chrome = "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0 Safari/537.36";
+  const day = Date.parse("2026-12-04T22:00:00Z");
+  trackVisit(db, { ip: "1.2.3.4", ua: chrome, referer: "https://t.co/abc", url: u("/"), host: "gapday.xyz" }, day);
+  trackVisit(db, { ip: "1.2.3.4", ua: chrome, referer: "https://gapday.xyz/#call", url: u("/"), host: "gapday.xyz" }, day + 60_000);
+  trackVisit(db, { ip: "5.6.7.8", ua: chrome, referer: "", url: u("/?ref=Telegram"), host: "gapday.xyz" }, day);
+  assert.equal(trackVisit(db, { ip: "9.9.9.9", ua: "Twitterbot/1.0", url: u("/"), host: "gapday.xyz" }, day), false);
+  const s = visitStats(db, 3, day);
+  assert.equal(s.daily.at(-1).visitors, 2);
+  assert.equal(s.daily.at(-1).pageviews, 3);
+  assert.deepEqual(Object.fromEntries(s.sources.map((r) => [r.source, r.n])), { "x.com": 1, "(direct)": 1, telegram: 1 });
+  const stored = JSON.stringify(db.prepare("SELECT * FROM visits").all());
+  assert.ok(!stored.includes("1.2.3.4") && !stored.includes("5.6.7.8"));
 });
 
 test("signals: a long-lasting dislocation is reported once per gap, not every hour", () => {

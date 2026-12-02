@@ -61,6 +61,12 @@ npm test
 
 The first run scans the whole chain for pools and backfills swaps, which takes about 40 minutes. Everything is stored in `engine/data/engine.db`, so later runs resume where they stopped. Settings are in [`engine/.env.example`](engine/.env.example).
 
+## Running it in production
+
+- `ops/backup.mjs`: consistent daily snapshot of the SQLite database (gzipped, last 7 kept), run by a systemd timer.
+- `ops/watchdog.sh`: health check every 2 minutes; restarts the engine if the API stops answering or the indexer is stuck for 15 minutes, with an optional Telegram alert.
+- Visitor counts are privacy-friendly: no cookies, no third party, no stored IPs (daily-salted hashes). See [/privacy](https://gapday.xyz/privacy).
+
 ## Verify it yourself
 
 Every number on the site comes from on-chain swaps or public quotes. Open [`/api/proof`](https://gapday.xyz/api/proof) or the site's **Verify** section for the latest indexed block, the last swap transaction (with an explorer link), the contracts that are read and the data sources. The page renders from the same public API, so you can check any number against it.
