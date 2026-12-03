@@ -1313,3 +1313,23 @@ async function boot() {
 }
 boot();
 
+
+/* ---------- token CA strip: shown only when web/token.json has a valid address ---------- */
+(async () => {
+  const box = document.getElementById("ca-strip"); if (!box) return;
+  let t; try { t = await (await fetch("/token.json", { cache: "no-cache" })).json(); } catch { return; }
+  const ca = String(t?.ca || "").trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(ca)) return;
+  if (/^[A-Z0-9]{1,12}$/.test(t.symbol || "")) document.getElementById("ca-sym").textContent = "$" + t.symbol;
+  document.getElementById("ca-addr").textContent = ca;
+  document.getElementById("ca-addr").title = ca;
+  const links = (Array.isArray(t.links) ? t.links : []).filter((l) => /^https:\/\//.test(l?.url || "") && l.label).slice(0, 3);
+  links.unshift({ label: "Explorer", url: `https://robin.etherscan.io/token/${ca}` });
+  document.getElementById("ca-links").innerHTML = links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("");
+  const btn = document.getElementById("ca-copy");
+  btn.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(ca); btn.textContent = "Copied ✓"; } catch { btn.textContent = "Copy failed"; }
+    setTimeout(() => (btn.textContent = "Copy"), 1800);
+  });
+  box.hidden = false;
+})();
