@@ -1003,3 +1003,15 @@ html.lock { overflow: hidden; }
   .kbtn span, .kbtn kbd { display: none; }
   .nav { gap: 16px; }
 }
+
+/* social links in the header (X, GitHub, npm) */
+.socials { display: flex; gap: 6px; flex: none; }
+.soc { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); text-decoration: none; transition: border-color .2s, color .2s, background .2s; }
+.soc svg { width: 16px; height: 16px; fill: currentColor; }
+.soc span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.soc:hover { color: var(--white); border-color: var(--white); }
+.soc:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+@media (max-width: 960px) { .socials { display: none; } }
+.mnav-soc { display: flex; gap: 10px; }
+.mnav-soc .soc { width: auto; height: 44px; padding: 0 14px; gap: 8px; display: inline-flex; align-items: center; border-radius: 12px; color: var(--white); font-size: 14px; }
+.mnav-soc .soc span { position: static; width: auto; height: auto; clip: auto; overflow: visible; }
