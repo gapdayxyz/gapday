@@ -734,7 +734,7 @@ async function loadMyCalls() {
 }
 // Sharing: X intent on every device, plus the phone's own share sheet where it exists.
 const SITE = location.origin;
-const xIntent = (text) => `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SITE)}`;
+const xIntent = (text) => `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SITE)}&via=gapdayxyz`;
 function showCallShare(r) {
   const box = $("#call-share");
   const text = `My call: $${r.symbol} opens ${pctTxt(r.gapPct)} at the next open. Wall St. is closed, the chain isn’t. Can you beat the chain?`;
